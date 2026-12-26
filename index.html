@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Lý Nhà Trọ — Cloud MVP</title>
+<style>
+:root{
+  --bg:#f2f5fb; --card:#ffffff; --line:#e4e8f1; --text:#1f2733; --muted:#67718a;
+  --primary:#3b5bdb; --primary-dark:#2f4bb5; --green:#2b8a3e; --green-bg:#ebfbee;
+  --orange:#d9480f; --orange-bg:#fff4e6; --red:#c92a2a; --red-bg:#fff5f5;
+  --purple:#5f3dc4; --purple-bg:#f3f0ff; --gray:#868e96; --gray-bg:#f1f3f5;
+  --sidebar:#1c2740; --sidebar-soft:#283557; --shadow:0 2px 10px rgba(20,35,80,.08);
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,"Apple Vietnamese",sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(59,91,219,.25);border-color:var(--primary)}
+label.f{display:block;margin:10px 0 4px;font-size:12.5px;color:var(--muted);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:9px;padding:8px 14px;font-weight:600;font-size:13px;background:var(--primary);color:#fff}
+.btn:hover{background:var(--primary-dark)}
+.btn.ghost{background:#fff;color:var(--primary);border-color:#c7d3f5}
+.btn.gray{background:var(--gray-bg);color:var(--text)}
+.btn.green{background:var(--green)} .btn.orange{background:var(--orange)} .btn.red{background:var(--red)} .btn.blue{background:#1971a8}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+/* login */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1c2740,#3b5bdb);padding:20px}
+.login-card{background:#fff;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:32px;width:380px;max-width:100%}
+.login-card h1{margin:0 0 4px;font-size:22px}
+.login-card p{margin:0 0 18px;color:var(--muted);font-size:13px}
+/* shell layout */
+.shell{display:flex;min-height:100vh}
+aside#sidebar{width:236px;background:var(--sidebar);color:#dbe2f3;flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{padding:18px 16px 14px;border-bottom:1px solid var(--sidebar-soft)}
+.brand .logo{font-size:18px;font-weight:800;color:#fff;letter-spacing:.3px}
+.brand .sub{font-size:11.5px;color:#9fb0d8;margin-top:3px}
+nav#navMenu{padding:10px 8px;flex:1;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:#c7d2ec;font-size:13.5px;font-weight:600;margin:2px 0;cursor:pointer}
+.nav-item .ic{width:22px;text-align:center}
+.nav-item:hover{background:var(--sidebar-soft)}
+.nav-item.active{background:var(--primary);color:#fff}
+.side-foot{padding:12px;border-top:1px solid var(--sidebar-soft);font-size:12px;color:#9fb0d8}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px}
+.menu-toggle{display:none;background:var(--gray-bg);border:none;border-radius:8px;padding:7px 10px;font-size:16px}
+.scrim{display:none;position:fixed;inset:0;background:rgba(18,26,48,.45);z-index:35}
+.side-close{display:none;background:none;border:none;color:#c7d2ec;font-size:17px;position:absolute;right:10px;top:13px;cursor:pointer}
+.user-chip .meta{line-height:1.25}
+/* thanh menu dưới cho điện thoại */
+#mobileNav{display:none}
+.crumb{font-weight:700;font-size:15px}
+.topbar .spacer{flex:1}
+.badge-cloud{font-size:11px;background:var(--purple-bg);color:var(--purple);padding:4px 9px;border-radius:20px;font-weight:700}
+.user-chip{display:flex;align-items:center;gap:9px;font-size:12.5px}
+.user-chip .av{width:34px;height:34px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.view{padding:18px;max-width:1280px;width:100%;margin:0 auto}
+.page-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+.page-head h2{margin:0;font-size:19px}
+.page-head .spacer{flex:1}
+/* cards & stats */
+.grid{display:grid;gap:14px}
+.grid.c4{grid-template-columns:repeat(4,1fr)}
+.grid.c3{grid-template-columns:repeat(3,1fr)}
+.grid.c2{grid-template-columns:repeat(2,1fr)}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;box-shadow:var(--shadow)}
+.stat .k{font-size:12px;color:var(--muted);font-weight:600}
+.stat .v{font-size:21px;font-weight:800;margin-top:6px}
+.stat .s{font-size:12px;color:var(--muted);margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:15px}
+/* tables */
+.table-scroll{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{background:#f7f9fd;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+.tbl tr:hover td{background:#fafbff}
+/* badges */
+.tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tag.trong{background:var(--green-bg);color:var(--green)}
+.tag.dang_thue{background:var(--orange-bg);color:var(--orange)}
+.tag.bao_tri{background:var(--gray-bg);color:var(--gray)}
+.tag.giu_chu{background:var(--purple-bg);color:var(--purple)}
+.tag.chua_thu{background:var(--orange-bg);color:var(--orange)}
+.tag.mot_phan{background:#fff9db;color:#e67700}
+.tag.da_thanh_toan{background:var(--green-bg);color:var(--green)}
+.tag.qua_han{background:var(--red-bg);color:var(--red)}
+.tag.dang_o{background:var(--green-bg);color:var(--green)}
+.tag.dang_cho{background:#e7f5ff;color:#1971a8}
+.tag.da_chuyen_di{background:var(--gray-bg);color:var(--gray)}
+.tag.tam_ngung{background:var(--orange-bg);color:var(--orange)}
+.bar{display:inline-block;width:90px;height:8px;background:var(--gray-bg);border-radius:6px;overflow:hidden;vertical-align:middle}
+.bar i{display:block;height:100%;background:var(--red);border-radius:6px}
+.tag.day_tro{background:#e7f5ff;color:#1971a8}
+.tag.nha_thue{background:var(--green-bg);color:var(--green)}
+.tag.chung_cu{background:var(--purple-bg);color:var(--purple)}
+/* filters bar */
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.filters .fitem{min-width:150px}
+.filters label{font-size:11.5px;color:var(--muted);font-weight:700;display:block;margin-bottom:3px}
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(20,28,50,.5);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:30px 14px;overflow-y:auto}
+.modal{background:#fff;border-radius:16px;width:640px;max-width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal.wide{width:860px}
+.modal h3{margin:0 0 14px;font-size:17px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.form-grid .full{grid-column:1/-1}
+/* cluster/room cards */
+.obj-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.obj-card .t{font-weight:700;font-size:14.5px}
+.obj-card .m{color:var(--muted);font-size:12.5px;margin:6px 0}
+.obj-card .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.amen{font-size:11.5px;color:var(--muted)}
+/* chart */
+.chart-box{width:100%;overflow:hidden}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+/* tenant detail */
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:none;border:none;padding:9px 13px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button.active{color:var(--primary);border-bottom-color:var(--primary)}
+/* toast */
+#toast{position:fixed;bottom:22px;right:22px;z-index:99;display:flex;flex-direction:column;gap:8px}
+.toast{background:#1f2733;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);max-width:340px}
+.toast.ok{background:var(--green)} .toast.err{background:var(--red)}
+/* print */
+#printRoot{display:none}
+@media print{
+  body>*:not(#printRoot){display:none!important}
+  #printRoot{display:block;padding:24px;font-size:13px;color:#000}
+  .pv-box{max-width:720px;margin:0 auto}
+  .pv-head{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}
+  .pv-table{width:100%;border-collapse:collapse;margin:12px 0}
+  .pv-table th,.pv-table td{border:1px solid #999;padding:7px 9px}
+  .pv-total{font-weight:800;text-align:right}
+}
+/* responsive */
+@media(max-width:900px){
+  .grid.c4{grid-template-columns:repeat(2,1fr)}
+  .grid.c3{grid-template-columns:1fr}
+  aside#sidebar{position:fixed;left:-260px;transition:left .2s;z-index:40;height:100vh}
+  aside#sidebar.open{left:0}
+  body.menu-open .scrim{display:block}
+  body.menu-open .topbar{z-index:45}
+  body.menu-open aside#sidebar{z-index:46}
+  .menu-toggle{display:none!important}
+  #mobileNav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--sidebar);
+    overflow-x:auto;overflow-y:hidden;box-shadow:0 -2px 10px rgba(0,0,0,.18)}
+  .mnav-item{flex:0 0 auto;min-width:62px;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:8px 10px 9px;color:#aeb9d8;font-size:10.5px;font-weight:600;white-space:nowrap}
+  .mnav-item .ic{font-size:18px;line-height:1}
+  .mnav-item.active{color:#fff}
+  .view{padding-bottom:92px}
+  .side-close{display:block}
+  aside#sidebar .brand{position:relative}
+  .badge-cloud{display:none}
+  .user-chip .meta{display:none}
+  .user-chip{gap:6px}
+  .crumb{font-size:13px}
+  .topbar{padding:10px 12px}
+  .form-grid{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .grid.c4{grid-template-columns:1fr 1fr}
+  .view{padding:12px 12px 96px}
+}
+</style>
+<link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
+</head>
+<body>
+
+<!-- ===== Đăng nhập (demo theo vai trò) ===== -->
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <h1>🏠 Quản Lý Nhà Trọ</h1>
+    <label class="f">Email</label><input id="loginEmail" type="email" autocomplete="username">
+    <label class="f">Mật khẩu</label><input id="loginPass" type="password" autocomplete="current-password">
+    <div style="margin-top:16px"><button class="btn" style="width:100%;justify-content:center" data-action="login">Đăng nhập</button></div>
+  </div>
+</div>
+
+<!-- ===== Ứng dụng ===== -->
+<div id="app" class="shell hidden">
+  <div id="scrim" class="scrim" data-action="closeSidebar"></div>
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="logo">🏠 Nhà Trọ Pro</div>
+      <div class="sub">Quản lý cho thuê phòng trọ</div>
+      <button class="side-close" data-action="closeSidebar" title="Đóng menu">✕</button>
+    </div>
+    <nav id="navMenu"></nav>
+    <div class="side-foot" id="sideUser"></div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-toggle" data-action="toggleSidebar">☰</button>
+      <div class="crumb" id="crumb">Tổng quan</div>
+      <div class="spacer"></div>
+      <span class="badge-cloud">☁ MVP · dữ liệu cục bộ mô phỏng cloud</span>
+      <div class="user-chip">
+        <div class="av" id="userAv">CT</div>
+        <div class="meta">
+          <div id="userName" style="font-weight:700"></div>
+          <div id="userRole" style="color:var(--muted);font-size:11.5px"></div>
+        </div>
+        <button class="btn gray sm" data-action="logout">Thoát</button>
+      </div>
+    </header>
+    <main id="view" class="view"></main>
+  </div>
+  <nav id="mobileNav"></nav>
+</div>
+
+<div id="modalRoot"></div>
+<div id="printRoot"></div>
+<div id="toast"></div>
+
+<script>/* ================= LỚP DỮ LIỆU (STORE) ================= */
+const DB_KEY = 'nhatro_db_v4';
+let state = null;
+
+const ROLES = {
+  chu_tro:  { label: 'Chủ trọ',   desc: 'Toàn quyền quản trị' },
+  quan_ly:  { label: 'Quản lý',   desc: 'Quản lý phòng, khách, hoá đơn' },
+  ke_toan:  { label: 'Kế toán',   desc: 'Thu chi, báo cáo' },
+  nhan_vien:{ label: 'Nhân viên', desc: 'Ghi chỉ số điện nước' }
+};
+const CLUSTER_TYPES = {
+  day_tro:  { label: 'Dãy trọ',      field: 'Dãy / Khu' },
+  nha_thue: { label: 'Nhà cho thuê', field: 'Tầng' },
+  chung_cu: { label: 'Chung cư',     field: 'Mã căn / Tầng' },
+  nha_nghi: { label: 'Nhà nghỉ',     field: 'Tầng / Số phòng' },
+  khach_san:{ label: 'Khách sạn',    field: 'Tầng / Số phòng' }
+};
+const ROOM_STATUS = {
+  trong:     { label: 'Trống',      cls: 'trong' },
+  dang_thue: { label: 'Đang thuê', cls: 'dang_thue' },
+  bao_tri:   { label: 'Bảo trì',   cls: 'bao_tri' },
+  giu_chu:   { label: 'Giữ chỗ',   cls: 'giu_chu' }
+};
+const TENANT_STATUS = {
+  dang_o:       { label: 'Đang ở',         cls: 'dang_o' },
+  dang_cho:     { label: 'Đang chờ giữ chỗ', cls: 'dang_cho' },
+  da_chuyen_di: { label: 'Đã chuyển đi',   cls: 'da_chuyen_di' },
+  tam_ngung:    { label: 'Tạm ngưng',      cls: 'tam_ngung' }
+};
+const INVOICE_STATUS = {
+  chua_thu:       { label: 'Chưa đến hạn', cls: 'chua_thu' },
+  mot_phan:       { label: 'Thu một phần', cls: 'mot_phan' },
+  da_thanh_toan:  { label: 'Đã thanh toán',cls: 'da_thanh_toan' },
+  qua_han:        { label: 'Quá hạn',      cls: 'qua_han' }
+};
+const THU_CATS = [
+  { v: 'tien_phong', n: 'Tiền phòng' }, { v: 'dien', n: 'Tiền điện' },
+  { v: 'nuoc', n: 'Tiền nước' }, { v: 'tien_coc', n: 'Tiền cọc' },
+  { v: 'giu_xe', n: 'Giữ xe' }, { v: 'dich_vu', n: 'Dịch vụ khác' }, { v: 'khac', n: 'Khác' }
+];
+const CHI_CATS = [
+  { v: 'sua_chua', n: 'Sửa chữa' }, { v: 'mua_sam', n: 'Mua sắm trang bị' },
+  { v: 'dien_nuoc_chung', n: 'Điện nước khu vực chung' }, { v: 'luong', n: 'Lương nhân viên' },
+  { v: 'marketing', n: 'Marketing' }, { v: 'quan_ly', n: 'Phí quản lý' },
+  { v: 'hoa_hong', n: 'Hoa hồng giới thiệu' }, { v: 'hoan_coc', n: 'Hoàn cọc / bù trừ cọc' }, { v: 'khac', n: 'Khác' }
+];
+
+function uid(){ return 'id' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+function money(n){ n=Number(n||0); return new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0}).format(n) + '₫'; }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function plusMonths(iso,n){ const d=new Date((iso||todayISO())+'T00:00:00'); d.setMonth(d.getMonth()+n); return d.toISOString().slice(0,10); }
+function fmtDate(iso){ if(!iso) return '—'; const p=String(iso).split('-'); return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso; }
+function periodLabel(p){ if(!p) return '—'; return 'Tháng '+Number(p.slice(5,7))+'/'+p.slice(0,4); }
+function curPeriod(){ return todayISO().slice(0,7); }
+function esc(s){ return String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function sum(arr,f){ return arr.reduce((a,b)=>a+(typeof f==='function'?f(b):b),0); }
+
+/* ---------- truy vấn ---------- */
+const clById = id => state.clusters.find(c=>c.id===id);
+const rmById = id => state.rooms.find(r=>r.id===id);
+const tnById = id => state.tenants.find(t=>t.id===id);
+function roomLabel(r){ const t=CLUSTER_TYPES[r.clusterId? clById(r.clusterId)?.type : 'day_tro']; const sub = r.sub? ` · ${r.sub}` : ''; return `${r.code}${sub}`; }
+// Mã khách hàng điện / nước / wifi: chung cư chỉ có điện + wifi; các loại còn lại có đủ 3
+function roomCodeItems(r){
+  const c=clById(r.clusterId); const isCC=c?.type==='chung_cu'; const out=[];
+  if(r.codeElec) out.push({ic:'⚡',n:'Điện',v:r.codeElec});
+  if(!isCC && r.codeWater) out.push({ic:'💧',n:'Nước',v:r.codeWater});
+  if(r.codeWifi) out.push({ic:'📶',n:'Wifi',v:r.codeWifi});
+  return out;
+}
+function roomCodeBadges(r){
+  const items=roomCodeItems(r);
+  return items.map(x=>`<span title="Mã KH ${x.n}">${x.ic} ${x.n}: <b>${esc(x.v)}</b></span>`).join(' · ') || '<span style="color:var(--muted)">Chưa khai mã khách hàng</span>';
+}
+function invoiceTotal(inv){ return sum(inv.items, it=>it.amount); }
+function invoiceRemain(inv){ return Math.max(0, invoiceTotal(inv) - (inv.paid||0)); }
+function invoiceStatus(inv){
+  if(inv.cancelled) return 'da_huy';
+  if(invoiceRemain(inv) <= 1) return 'da_thanh_toan';
+  if((inv.paid||0) > 0) return 'mot_phan';
+  if(inv.due && inv.due < todayISO()) return 'qua_han';
+  return 'chua_thu';
+}
+// Chỉ tính là công nợ thực sự khi đã tới hạn (hoá đơn chưa đến hạn không ghi nợ)
+function isOutstanding(inv){ return invoiceRemain(inv)>0 && (!inv.due || inv.due<=todayISO()); }
+function latestInvoice(roomId){ return state.invoices.filter(i=>i.roomId===roomId).sort((a,b)=>b.period.localeCompare(a.period))[0]; }
+function activeTenants(){ return state.tenants.filter(t=>t.status==='dang_o'); }
+function clusterRooms(cid){ return state.rooms.filter(r=>r.clusterId===cid); }
+
+/* ---------- lưu / tải ---------- */
+function save(){ localStorage.setItem(DB_KEY, JSON.stringify(state)); }
+function audit(action, entity, id, detail){
+  state.audit.unshift({ id:uid(), ts:new Date().toISOString().slice(0,16).replace('T',' '), user: SESSION?.name || 'system', action, entity, id:id||'', detail:detail||'' });
+  if(state.audit.length>200) state.audit.length=200;
+}
+
+/* ---------- dữ liệu mẫu ---------- */
+function buildSeed(){
+  const S = {
+    users: [
+      { id:'u1', name:'Nguyễn Văn A (Chủ trọ)', phone:'0901234567', email:'chu@minhanh.vn', pass:'123456', role:'chu_tro', clusters:[] },
+      { id:'u2', name:'Trần Thị B (Quản lý)',   phone:'0902345678', email:'ql@minhanh.vn',   pass:'123456', role:'quan_ly',  clusters:['c1','c2'] },
+      { id:'u3', name:'Lê Văn C (Kế toán)',     phone:'0903456789', email:'kt@minhanh.vn',  pass:'123456', role:'ke_toan',  clusters:['c1','c2','c3'] },
+      { id:'u4', name:'Phạm Thị D (Nhân viên)', phone:'0904567890', email:'nv@minhanh.vn',  pass:'123456', role:'nhan_vien',clusters:['c1'] }
+    ],
+    clusters: [
+      { id:'c1', name:'Dãy trọ Minh Anh A', type:'day_tro',  address:'Khu phố 6, P. Linh Trung, TP. Thủ Đức, TP.HCM', contact:'Nguyễn Văn A', phone:'0901234567', note:'Dãy nam, gần cổng trường', createdAt:'2026-01-05' },
+      { id:'c2', name:'Nhà cho thuê Ánh Dương', type:'nha_thue', address:'15 Nguyễn Trãi, P. Bến Thành, Q.1, TP.HCM', contact:'Trần Thị B', phone:'0902345678', note:'Nhà 3 tầng, gần trung tâm', createdAt:'2026-02-12' },
+      { id:'c3', name:'Chung cư Green View', type:'chung_cu', address:'Tòa S10.03, Khu Him Lam, P. Tân Hưng, Q.7, TP.HCM', contact:'Lê Văn C', phone:'0903456789', note:'Căn hộ dịch vụ, có thang máy', createdAt:'2026-03-20' },
+      { id:'c4', name:'Nhà nghỉ Bình Minh', type:'nha_nghi', address:'45 Lê Văn Việt, P. Hiệp Phú, TP. Thủ Đức, TP.HCM', contact:'Võ Thị Năm', phone:'0904567890', note:'Phòng theo giờ và theo đêm', createdAt:'2026-04-10' },
+      { id:'c5', name:'Khách sạn Sông Vàng', type:'khach_san', address:'12 Bạch Đằng, P. Phường 1, Q. Bình Thạnh, TP.HCM', contact:'Trịnh Văn Lâm', phone:'0905678901', note:'Khách sạn 2 sao, 3 tầng', createdAt:'2026-05-18' }
+    ],
+    rooms: [], tenants: [], contracts: [], readings: [], invoices: [], paymentsIn: [], paymentsOut: [],
+    settings: {
+      companyName:'Nhà trọ Minh Anh Group', address:'Khu phố 6, P. Linh Trung, TP. Thủ Đức, TP.HCM',
+      phone:'0901 234 567', email:'minhanh.nhatro@gmail.com', bank:'Vietcombank · 0123 456 789 · NGUYEN VAN A',
+      elecPrice:3500, waterPrice:12000, parkingFee:30000, wifiFee:35000, garbageFee:20000,
+      extra:{ parking:true, wifi:false, garbage:true }, dueDay:5, lateFreeDays:3, lateRate:0.02
+    },
+    audit: []
+  };
+
+  const roomBase = [
+    ['c1','A1','Dãy A',18,3500000,'dang_thue'],['c1','A2','Dãy A',16,3300000,'dang_thue'],
+    ['c1','A3','Dãy A',15,3200000,'trong'],['c1','A4','Dãy A',18,3600000,'dang_thue'],
+    ['c1','A5','Dãy A',16,3300000,'bao_tri'],['c1','A6','Dãy A',14,3100000,'trong'],
+    ['c1','B1','Dãy B',20,3800000,'dang_thue'],['c1','B2','Dãy B',18,3500000,'giu_chu'],
+    ['c2','101','Tầng 1',22,4200000,'dang_thue'],['c2','102','Tầng 1',20,4000000,'trong'],
+    ['c2','201','Tầng 2',24,4500000,'dang_thue'],['c2','202','Tầng 2',22,4300000,'dang_thue'],
+    ['c2','301','Tầng 3',26,4800000,'trong'],
+    ['c3','302','Tầng 3',30,5500000,'dang_thue'],['c3','303','Tầng 3',28,5300000,'dang_thue'],
+    ['c3','401','Tầng 4',32,5800000,'dang_thue'],['c3','402','Tầng 4',30,5600000,'trong'],
+    ['c3','505','Tầng 5',34,6200000,'dang_thue'],['c3','606','Tầng 6',32,6000000,'trong'],
+    ['c4','N101','Tầng 1',16,3800000,'dang_thue'],['c4','N102','Tầng 1',14,3400000,'trong'],['c4','N201','Tầng 2',18,4200000,'dang_thue'],
+    ['c5','KS201','Tầng 2',24,5500000,'dang_thue'],['c5','KS202','Tầng 2',22,5200000,'trong'],['c5','KS305','Tầng 3',26,6000000,'dang_thue']
+  ];
+  const am1=['Giường','Tủ','Điều hòa','Nóng lạnh'];
+  const preMap={day_tro:'DT',nha_thue:'NT',chung_cu:'CC',nha_nghi:'NN',khach_san:'KS'};
+  roomBase.forEach((rb,i)=>{
+    const c=S.clusters.find(x=>x.id===rb[0]); const pre=preMap[c?.type]||'PH';
+    S.rooms.push({ id:'r'+(i+1), clusterId:rb[0], code:rb[1], sub:rb[2], area:rb[3], rent:rb[4],
+      deposit:rb[4], status:rb[5], amenities: i%3===0? [...am1,'Wifi','Ban công'] : am1,
+      codeElec:`${pre}E-${rb[1]}`, codeWater: c?.type==='chung_cu' ? '' : `${pre}W-${rb[1]}`, codeWifi:`${pre}F-${rb[1]}`,
+      note: i===5? 'Cần sơn lại tường' : '' });
+  });
+
+  const tBase = [
+    ['Nguyễn Hoàng Nam','1998-05-12','0911123456','Cà Mau','Công nhân may','031234567890','Vợ: Nguyễn Thị Hoa · 0922111222'],
+    ['Trần Minh Tuấn','1995-11-02','0912233445','Đồng Nai','Lái xe','032345678901','Anh: Trần Văn Tùng · 0933222333'],
+    ['Lê Thị Thu','1999-08-20','0913344556','An Giang','Nhân viên văn phòng','033456789012','Mẹ: Lê Thị Mười · 0944333444'],
+    ['Phạm Văn Hùng','1992-03-30','0914455667','Bình Thuận','Thợ điện','034567890123','Anh: Phạm Văn Đức · 0955444555'],
+    ['Hoàng Thị Lan','1997-01-15','0915566778','Tiền Giang','Buôn bán','035678901234','Chị: Hoàng Thị Mai · 0966555666'],
+    ['Vũ Đức Thịnh','1994-09-09','0916677889','Thanh Hóa','Kỹ thuật viên','036789012345','Bố: Vũ Văn Bảy · 0977666777'],
+    ['Đặng Thị Hương','2000-12-25','0917788990','Nghệ An','Sinh viên','037890123456','Mẹ: Đặng Thị Lan · 0988777888'],
+    ['Bùi Quang Vinh','1996-06-18','0918899001','Hải Dương','Lập trình viên','038901234567','Vợ: Bùi Thị Ngọc · 0999888999'],
+    ['Đỗ Thị Thảo','1998-04-05','0919900112','Hậu Giang','Chủ shop online','039012345678','Em: Đỗ Văn Tài · 0900999000'],
+    ['Ngô Thành Đạt','1993-10-11','0910011223','Quảng Nam','Tài xế Grab','030123456789','Anh: Ngô Văn Phúc · 0911000111'],
+    ['Lý Mỹ Duyên','1999-02-28','0911122334','Kiên Giang','Nhân viên khách sạn','031234509876','Chị: Lý Thị Hà · 0922111000'],
+    ['Nguyễn Thị Hà','1997-09-09','0912200112','Bến Tre','Lễ tân nhà nghỉ','033445566778','Chị: Nguyễn Thị Mai · 0923344556'],
+    ['Trần Quốc Bảo','1994-04-17','0913300221','Thái Bình','Bảo vệ đêm','034556677889','Anh: Trần Văn Đạt · 0934455667'],
+    ['Lê Minh Khoa','1996-12-01','0914400332','Đồng Tháp','Hướng dẫn viên','035667788990','Vợ: Lê Thị Thúy · 0945566778'],
+    ['Phan Thị Hằng','1999-06-23','0915500443','Vĩnh Long','Nhân viên buồng phòng','036778899001','Mẹ: Phan Thị Sơn · 0956677889']
+  ];
+  const occupiedRoomIds = S.rooms.filter(r=>r.status==='dang_thue').map(r=>r.id);
+  // dữ liệu hoa hồng giới thiệu + lịch trả tiền của khách (index theo thứ tự khách đang ở)
+  const refData = {
+    0:{name:'Anh Tư (Facebook nhóm trọ)', amount:500000, schedule:'dau_thang', paid:true},
+    2:{name:'Chị Lan (khách cũ giới thiệu)', amount:300000, schedule:'cuoi_thang', paid:false},
+    5:{name:'Anh Phúc (bảo vệ khu chung cư)', amount:400000, schedule:'dau_thang', paid:true},
+    7:{name:'Chị Hằng (cư dân khu vực)', amount:350000, schedule:'cuoi_thang', paid:false},
+    11:{name:'Anh Bảy (chủ nhà nghỉ quen biết)', amount:250000, schedule:'dau_thang', paid:false}
+  };
+  tBase.forEach((tb,i)=>{
+    const room = S.rooms.find(r=>r.id===occupiedRoomIds[i]);
+    const rd = refData[i];
+    const start = i>=11 ? '2026-12-01' : '2026-09-01';
+    S.tenants.push({ id:'t'+(i+1), name:tb[0], dob:tb[1], phone:tb[2], email:'', hometown:tb[3],
+      job:tb[4], cccd:tb[5], emName:tb[6].split(':')[0], emPhone:tb[6].split('·')[1]?.trim()||'',
+      status:'dang_o', roomId:room.id, deposit:room.rent, paySchedule:rd?.schedule||'dau_thang',
+      referrerName:rd?.name||'', commission:rd?.amount||0,
+      commissionPaidAmount: rd?.paid ? rd.amount : 0,
+      commissionPaid:!!rd?.paid, commissionPaidAt: rd?.paid?'2026-12-05':null,
+      history:[{ roomId:room.id, clusterId:room.clusterId, from:start, to:'', reason:'Vào ở lần đầu' }] });
+    S.contracts.push({ id:'ct'+(i+1), tenantId:'t'+(i+1), roomId:room.id, clusterId:room.clusterId,
+      start, end: i===3||i===9 ? '2026-12-31' : '2027-08-31', rent:room.rent, deposit:room.rent,
+      dueDay: i===3||i===9 ? 3 : 5, lateFreeDays:3, lateRate:0.02,
+      paySchedule:rd?.schedule||'dau_thang',
+      referrerName:rd?.name||'', commission:rd?.amount||0,
+      status:'con_hieu_luc', note:'Hợp đồng mẫu 12 tháng · hạn đóng ngày '+ (i===3||i===9?3:5) +' hằng tháng, miễn phạt 3 ngày, phạt 2%/tháng' });
+  });
+  // chi hoa hồng đã trả cho người giới thiệu
+  Object.entries(refData).forEach(([i,rd])=>{
+    if(!rd.paid) return;
+    const room = S.rooms.find(r=>r.id===occupiedRoomIds[Number(i)]);
+    S.paymentsOut.push({ id:uid(), tenantId:'t'+(Number(i)+1), clusterId:room?.clusterId||null, roomId:null, category:'hoa_hong',
+      payee:rd.name, amount:rd.amount, date:'2026-12-05',
+      note:`Hoa hồng giới thiệu khách ${tBase[Number(i)][0]}`, by:'Chủ trọ Nguyễn Văn A' });
+  });
+  // khách mới đang giữ chỗ (đã đặt cọc, chưa ký hợp đồng)
+  const pending=[
+    {id:'t19',name:'Nguyễn Thị Mới',phone:'0916111222',cccd:'039876543210',hometown:'Tây Ninh',job:'Nhân viên kho',deposit:500000,schedule:'dau_thang',referrer:'Anh Tư (Facebook nhóm trọ)',commission:200000},
+    {id:'t20',name:'Lê Văn Đặt',phone:'0917333444',cccd:'038765432109',hometown:'Bình Phước',job:'Tài xế',deposit:300000,schedule:'cuoi_thang',referrer:'',commission:0}
+  ];
+  pending.forEach(p=>{
+    S.tenants.push({id:p.id,name:p.name,dob:'',phone:p.phone,email:'',hometown:p.hometown,job:p.job,cccd:p.cccd,
+      emName:'',emPhone:'',status:'dang_cho',roomId:null,deposit:p.deposit,paySchedule:p.schedule,
+      referrerName:p.referrer,commission:p.commission,commissionPaidAmount:0,commissionPaid:false,commissionPaidAt:null,history:[]});
+    S.paymentsIn.push({id:uid(),invoiceId:null,tenantId:p.id,roomId:null,clusterId:null,category:'tien_coc',
+      amount:p.deposit,date:'2026-12-20',method:'Chuyển khoản',payer:p.name,by:'Chủ trọ Nguyễn Văn A',
+      note:'Đặt cọc giữ chỗ, chưa ký hợp đồng'});
+  });
+  // khách đã chuyển đi (lịch sử, gồm 1 khách trả trong tháng 12 để báo cáo biến động)
+  S.tenants.push(
+    { id:'t16', name:'Trịnh Văn Bảo', dob:'1990-07-07', phone:'0932211334', email:'', hometown:'Long An', job:'Thợ hồ',
+      cccd:'031111222333', emName:'Anh: Trịnh Văn Bi', emPhone:'0933322445', status:'da_chuyen_di', roomId:null, deposit:0, paySchedule:'dau_thang',
+      referrerName:'', commission:0, commissionPaid:false,
+      history:[{ roomId:'r3', clusterId:'c1', from:'2025-11-01', to:'2026-06-30', reason:'Chuyển tỉnh làm ăn' }] },
+    { id:'t17', name:'Dương Thị Cẩm', dob:'1996-03-19', phone:'0934455667', email:'', hometown:'Bến Tre', job:'Buôn bán',
+      cccd:'032223344556', emName:'Chị: Dương Thị Liễu', emPhone:'0945566778', status:'da_chuyen_di', roomId:null, deposit:0, paySchedule:'cuoi_thang',
+      referrerName:'', commission:0, commissionPaid:false,
+      history:[{ roomId:'r10', clusterId:'c2', from:'2026-01-05', to:'2026-10-20', reason:'Thuê chỗ gần nơi làm mới' }] },
+    { id:'t18', name:'Đỗ Văn Minh', dob:'1991-08-14', phone:'0935566778', email:'', hometown:'Đồng Nai', job:'Thợ xây',
+      cccd:'037890123456', emName:'Anh: Đỗ Văn Toàn', emPhone:'0936677889', status:'da_chuyen_di', roomId:null, deposit:0, paySchedule:'dau_thang',
+      referrerName:'', commission:0, commissionPaid:false,
+      history:[{ roomId:'r8', clusterId:'c1', from:'2026-11-01', to:'2026-12-18', reason:'Hết hợp đồng, về quê làm ăn' }] }
+  );
+
+  // chỉ số điện nước cho 2 kỳ
+  const periods = ['2026-11','2026-12'];
+  occupiedRoomIds.forEach((rid,idx)=>{
+    periods.forEach(p=>{
+      const shift = p==='2026-11'?0:72;
+      const eOld = 380 + idx*14 + shift; const eUse = 45 + ((idx*17)%105);
+      const wOld = 6 + idx*2 + (p==='2026-11'?0:5); const wUse = 2 + ((idx*5)%7);
+      const room = S.rooms.find(r=>r.id===rid);
+      S.readings.push({ id:uid(), roomId:rid, clusterId:room.clusterId, type:'dien', period:p,
+        old:eOld, nw:eOld+eUse, usage:eUse, unitPrice:3500, amount:eUse*3500,
+        date:p+'-25', by:'Nhân viên Phạm Thị D', note:'' });
+      S.readings.push({ id:uid(), roomId:rid, clusterId:room.clusterId, type:'nuoc', period:p,
+        old:wOld, nw:wOld+wUse, usage:wUse, unitPrice:12000, amount:wUse*12000,
+        date:p+'-25', by:'Nhân viên Phạm Thị D', note:'' });
+    });
+  });
+
+  // hoá đơn 2 kỳ
+  const ratiosDec = [1,1,0.6,1,0,0.8,1,0.5,1,0,0.3,1,0.7,1,0.9];
+  let seq=0;
+  ['2026-11','2026-12'].forEach(p=>{
+    occupiedRoomIds.forEach((rid,idx)=>{
+      seq++;
+      const room = S.rooms.find(r=>r.id===rid); const tenant = S.tenants.find(t=>t.roomId===rid);
+      const e = S.readings.find(r=>r.roomId===rid && r.period===p && r.type==='dien');
+      const w = S.readings.find(r=>r.roomId===rid && r.period===p && r.type==='nuoc');
+      const items = [
+        { name:'Tiền thuê phòng', qty:1, price:room.rent, amount:room.rent },
+        { name:'Tiền điện', qty:e.usage, price:3500, amount:e.amount },
+        { name:'Tiền nước', qty:w.usage, price:12000, amount:w.amount },
+        { name:'Phí giữ xe', qty:1, price:30000, amount:30000 },
+        { name:'Phí rác vệ sinh', qty:1, price:20000, amount:20000 }
+      ];
+      const total = sum(items,i=>i.amount);
+      let paid = p==='2026-11' ? total : Math.round(total*(ratiosDec[idx]??0)/1000)*1000;
+      const ct = S.contracts.find(c=>c.roomId===rid);
+      const dueDay = ct?.dueDay ?? S.settings.dueDay;
+      S.invoices.push({ id:uid(), code:`HD-${p.slice(2).replace('-','')}-${String(seq).padStart(3,'0')}`,
+        clusterId:room.clusterId, roomId:rid, tenantId:tenant?.id, period:p, items, total, paid,
+        due:p+'-'+String(dueDay).padStart(2,'0'), createdAt:p+'-01', note:'', cancelled:false });
+      if(paid>0){
+        S.paymentsIn.push({ id:uid(), invoiceId: S.invoices[S.invoices.length-1].id, tenantId:tenant?.id,
+          roomId:rid, clusterId:room.clusterId, category:'tien_phong', amount:paid,
+          date: p==='2026-11' ? '2026-11-05' : '2026-12-'+String(1+(idx%20)).padStart(2,'0'),
+          method: idx%2===0?'Tiền mặt':'Chuyển khoản', payer:tenant?.name||'', by:'Kế toán Lê Văn C', note:`Thu theo ${items[0].name.toLowerCase()}` });
+      }
+    });
+  });
+  // phiếu cọc mẫu
+  S.contracts.slice(0,6).forEach((ct,i)=>{
+    S.paymentsIn.push({ id:uid(), invoiceId:null, tenantId:ct.tenantId, roomId:ct.roomId, clusterId:ct.clusterId,
+      category:'tien_coc', amount:ct.deposit, date:ct.start, method:'Tiền mặt', payer:S.tenants.find(t=>t.id===ct.tenantId)?.name||'',
+      by:'Chủ trọ Nguyễn Văn A', note:'Tiền cọc đặt phòng' });
+  });
+  // chi mẫu
+  const out = [
+    ['c1','sua_chua','Sửa bồn nước A5','Thợ Sửa Nhà TP.HCM',350000,'2026-11-08'],
+    ['c1','mua_sam','Mua giường + nệm cho A3','Chợ nội thất Thanh Đa',1800000,'2026-11-15'],
+    ['c2','dien_nuoc_chung','Điện thang máy & hành tầng 11','EVN TP.HCM',850000,'2026-11-20'],
+    ['c1','luong','Lương lễ tân tháng 11','Phạm Thị D',3500000,'2026-11-30'],
+    ['c3','quan_ly','Phí quản lý chung cư tháng 11','Ban QCC Green View',1200000,'2026-11-28'],
+    ['c1','sua_chua','Sửa điều hòa A1','Điện lạnh Hùng Vương',450000,'2026-12-06'],
+    ['c2','marketing','Đăng tin cho thuê phòng 102','Fanpage & hội nhóm',150000,'2026-12-10'],
+    ['c3','mua_sam','Mua rèm cửa căn 402','Tiệm rèm Thủ Đức',700000,'2026-12-14'],
+    ['c1','luong','Lương lễ tân tháng 12','Phạm Thị D',3500000,'2026-12-15']
+  ];
+  out.forEach(o=>S.paymentsOut.push({ id:uid(), clusterId:o[0], roomId:null, category:o[1], payee:o[3],
+    amount:o[4], date:o[5], note:o[2], by:'Kế toán Lê Văn C' }));
+
+  S.audit = [
+    { id:uid(), ts:'2026-12-25 08:12', user:'Chủ trọ Nguyễn Văn A', action:'Đăng nhập', entity:'Hệ thống', id:'', detail:'Phiên trên trình duyệt Chrome' },
+    { id:uid(), ts:'2026-12-25 07:55', user:'Kế toán Lê Văn C', action:'Ghi phiếu thu', entity:'Hoá đơn', id:'', detail:'Thu tháng 12, đợt 1' },
+    { id:uid(), ts:'2026-12-24 17:20', user:'Nhân viên Phạm Thị D', action:'Cập nhật chỉ số', entity:'Điện nước', id:'', detail:'Ghi chỉ số 11 phòng kỳ 12/2026' }
+  ];
+  return S;
+}
+
+function load(){
+  try{ const raw = localStorage.getItem(DB_KEY); if(raw){ state = JSON.parse(raw); return; } }catch(e){}
+  state = buildSeed(); save();
+}
+function resetSeed(){ state = buildSeed(); save(); }
+</script>
+<script>/* ================= LÕI ỨNG DỤNG (CORE) ================= */
+const NAV = [
+  { key:'tong-quan',   label:'Tổng quan',   ic:'📊', roles:['chu_tro','quan_ly','ke_toan','nhan_vien'] },
+  { key:'cum-nha-tro', label:'Cụm nhà trọ', ic:'🏢', roles:['chu_tro','quan_ly'] },
+  { key:'phong',       label:'Phòng',       ic:'🛏️', roles:['chu_tro','quan_ly','ke_toan','nhan_vien'] },
+  { key:'khach',       label:'Khách',       ic:'👥', roles:['chu_tro','quan_ly','ke_toan'] },
+  { key:'dien-nuoc',   label:'Điện nước',  ic:'⚡', roles:['chu_tro','quan_ly','nhan_vien','ke_toan'] },
+  { key:'hoa-don',     label:'Hoá đơn',     ic:'🧾', roles:['chu_tro','quan_ly','ke_toan'] },
+  { key:'thu',         label:'Thu',         ic:'💰', roles:['chu_tro','quan_ly','ke_toan'] },
+  { key:'chi',         label:'Chi',         ic:'💸', roles:['chu_tro','ke_toan'] },
+  { key:'bao-cao',     label:'Báo cáo',    ic:'📈', roles:['chu_tro','quan_ly','ke_toan'] },
+  { key:'cai-dat',     label:'Cài đặt',    ic:'⚙️', roles:['chu_tro'] }
+];
+const SESSION = { name:'', role:'' };
+const ui = { route:'tong-quan', q:'', filters:{}, invoiceTab:'items', settingsTab:'chung' };
+
+function renderNav(){
+  const items = NAV.filter(n=>n.roles.includes(SESSION.role));
+  document.getElementById('navMenu').innerHTML = items.map(n=>`
+    <div class="nav-item ${ui.route===n.key?'active':''}" data-action="nav" data-key="${n.key}">
+      <span class="ic">${n.ic}</span><span>${n.label}</span>
+    </div>`).join('');
+  const m = document.getElementById('mobileNav');
+  if(m) m.innerHTML = items.map(n=>`
+    <div class="mnav-item ${ui.route===n.key?'active':''}" data-action="nav" data-key="${n.key}">
+      <span class="ic">${n.ic}</span><span>${n.label}</span>
+    </div>`).join('');
+  const crumb = (NAV.find(n=>n.key===ui.route)||{}).label || '';
+  document.getElementById('crumb').textContent = crumb;
+}
+function go(key){ ui.route=key; ui.q=''; ui.filters={}; closeSidebar(); render(); }
+function closeSidebar(){
+  const sb=document.getElementById('sidebar');
+  if(sb) sb.classList.remove('open');
+  document.body.classList.remove('menu-open');
+}
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const open=sb.classList.toggle('open');
+  document.body.classList.toggle('menu-open', open);
+}
+function render(){
+  renderNav();
+  const v = document.getElementById('view');
+  const fn = VIEWS[ui.route];
+  v.innerHTML = fn ? fn() : '<div class="card">Chưa có chức năng này.</div>';
+}
+function setHeader(){
+  document.getElementById('userName').textContent = SESSION.name || '—';
+  document.getElementById('userRole').textContent = ROLES[SESSION.role]?.label || '';
+  document.getElementById('userAv').textContent = (SESSION.name||'?').slice(0,2).toUpperCase();
+  document.getElementById('sideUser').innerHTML = `Đăng nhập: <b>${esc(SESSION.name)}</b><br>Vai trò: ${ROLES[SESSION.role]?.label||''}`;
+}
+
+/* ---------- modal / toast ---------- */
+function openModal(html, wide){
+  document.getElementById('modalRoot').innerHTML =
+    `<div class="modal-overlay" data-action="closeModalBg"><div class="modal ${wide?'wide':''}">${html}</div></div>`;
+}
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+function toast(msg, type){
+  const box = document.getElementById('toast');
+  const d = document.createElement('div');
+  d.className = 'toast ' + (type||'');
+  d.textContent = msg;
+  box.appendChild(d);
+  setTimeout(()=>d.remove(), 2600);
+}
+function formData(f){
+  const o={};
+  if(f instanceof FormData){ f.forEach((v,k)=>o[k]=v); return o; }
+  if(f && typeof f==='object' && !(f instanceof HTMLFormElement)){ Object.assign(o,f); return o; }
+  new FormData(f).forEach((v,k)=>o[k]=v);
+  return o;
+}
+function num(v){ return Number(String(v||'').replace(/[^\d.-]/g,''))||0; }
+
+/* ---------- biểu đồ SVG thuần ---------- */
+function barChart(labels, series, h=210){
+  const W=560,H=h,padL=46,padB=28,padT=10;
+  const totalH=H-padB-padT;
+  const max = Math.max(1, ...series.flatMap(s=>s.data)) * 1.15;
+  const bw = (W-padL-10)/labels.length;
+  let bars='';
+  labels.forEach((lb,i)=>{
+    const gw=bw*0.52/series.length;
+    series.forEach((s,si)=>{
+      const val=s.data[i]||0; const bh=val/max*totalH;
+      const x=padL+i*bw+6+si*gw; const y=padT+totalH-bh;
+      bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(gw-3).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${s.color}"/>`;
+    });
+    bars+=`<text x="${(padL+i*bw+bw/2).toFixed(1)}" y="${H-8}" font-size="10" fill="#67718a" text-anchor="middle">${lb}</text>`;
+  });
+  let grid='';
+  for(let g=0;g<=4;g++){ const y=padT+totalH-g*totalH/4; grid+=`<line x1="${padL}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#eef1f8"/><text x="${padL-5}" y="${y+3}" font-size="9" fill="#9aa3b8" text-anchor="end">${(max*g/4/1e6).toFixed(1)}tr</text>`; }
+  return `<div class="chart-box"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${grid}${bars}</svg>
+    <div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div></div>`;
+}
+function donut(parts, size=150){
+  const total = parts.reduce((a,p)=>a+p.value,0)||1;
+  const r=55, c=2*Math.PI*r; let off=0; let arcs='';
+  parts.forEach(p=>{ const len=p.value/total*c;
+    arcs+=`<circle cx="75" cy="75" r="${r}" fill="none" stroke="${p.color}" stroke-width="18"
+      stroke-dasharray="${len.toFixed(2)} ${(c-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+    off+=len; });
+  const legend = parts.map(p=>`<span><i style="background:${p.color}"></i>${p.label}: ${p.value}</span>`).join('');
+  return `<div class="chart-box" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+    <svg viewBox="0 0 150 150" style="width:${size}px;height:auto;transform:rotate(-90deg)">${arcs}</svg>
+    <div class="legend" style="flex-direction:column;gap:6px">${legend}</div></div>`;
+}
+
+/* ---------- CSV / in ấn ---------- */
+function exportCSV(filename, headers, rows){
+  const q = v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const csv = '\ufeff' + [headers.map(q).join(','), ...rows.map(r=>r.map(q).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+  toast('Đã xuất file CSV','ok');
+}
+function printInvoice(inv){
+  const room = rmById(inv.roomId); const cl = clById(inv.clusterId); const tn = tnById(inv.tenantId);
+  const e=state.readings.find(x=>x.roomId===inv.roomId&&x.period===inv.period&&x.type==='dien');
+  const w=state.readings.find(x=>x.roomId===inv.roomId&&x.period===inv.period&&x.type==='nuoc');
+  const codes=roomCodeItems(room);
+  const rows = inv.items.map(it=>`<tr><td>${esc(it.name)}</td><td style="text-align:center">${it.qty}</td><td style="text-align:right">${money(it.price)}</td><td style="text-align:right">${money(it.amount)}</td></tr>`).join('');
+  const rd = [e?`<tr><td>Điện (chỉ số ${e.old} → ${e.nw})</td><td style="text-align:center">${e.usage} kWh</td><td style="text-align:right">${money(e.amount)}</td></tr>`:'',
+    w?`<tr><td>Nước (chỉ số ${w.old} → ${w.nw})</td><td style="text-align:center">${w.usage} m³</td><td style="text-align:right">${money(w.amount)}</td></tr>`:''].join('');
+  document.getElementById('printRoot').innerHTML = `<div class="pv-box">
+    <div class="pv-head"><div><b>${esc(state.settings.companyName)}</b><br>${esc(state.settings.address)}<br>ĐT: ${esc(state.settings.phone)}</div>
+    <div style="text-align:right"><b>HOÁ ĐƠN CHO THUÊ PHÒNG</b><br>Mã: ${inv.code}<br>Kỳ: ${periodLabel(inv.period)}</div></div>
+    <p>Khách thuê: <b>${esc(tn?.name||'')}</b> · SĐT: ${esc(tn?.phone||'')} · CCCD: ${esc(tn?.cccd||'')}<br>
+    Phòng: <b>${roomLabel(room)}</b> · Cụm: ${esc(cl?.name||'')}<br>
+    Mã KH thanh toán: ${codes.map(x=>`${x.n} ${esc(x.v)}`).join(' · ')||'—'}</p>
+    <table class="pv-table"><thead><tr><th>Khoản mục</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
+    ${rd?'<p style="font-weight:700;margin-top:10px">Chỉ số điện nước</p><table class="pv-table"><thead><tr><th>Chỉ số</th><th>Tiêu thụ</th><th>Thành tiền</th></tr></thead><tbody>'+rd+'</tbody></table>':''}
+    <p class="pv-total">Tổng cộng: ${money(inv.total)} · Đã thu: ${money(inv.paid||0)} · Còn nợ: ${money(invoiceRemain(inv))}</p>
+    <p>Hạn đóng: ${fmtDate(inv.due)} · ${esc(state.settings.bank||'')}</p>
+    <p style="margin-top:26px">Người lập phiếu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Người thu tiền</p>
+  </div>`;
+  window.print();
+}
+</script>
+<script>/* ================= GIAO DIỆN PHẦN A: Tổng quan · Cụm · Phòng · Khách ================= */
+const VIEWS = {};
+
+function filterRow(items){
+  return `<div class="filters">` + items.map(it=>`
+    <div class="fitem"><label>${it.label}</label>
+    <select data-filter="${it.key}">
+      <option value="">${it.all||'Tất cả'}</option>
+      ${it.options.map(o=>`<option value="${o.v}" ${ui.filters[it.key]===o.v?'selected':''}>${o.t}</option>`).join('')}
+    </select></div>`).join('') + `</div>`;
+}
+function clusterOptions(){ return state.clusters.map(c=>({v:c.id,t:`${c.name} (${CLUSTER_TYPES[c.type].label})`})); }
+
+/* ---------- 1. TỔNG QUAN ---------- */
+VIEWS['tong-quan'] = function(){
+  const cur = curPeriod();
+  const rooms = state.rooms;
+  const occ = rooms.filter(r=>r.status==='dang_thue');
+  const free = rooms.filter(r=>r.status==='trong');
+  const maint = rooms.filter(r=>r.status==='bao_tri');
+  const occRate = rooms.length? Math.round(occ.length/rooms.length*100):0;
+  const inc = sum(state.paymentsIn.filter(p=>p.date.startsWith(cur)), p=>p.amount);
+  const exp = sum(state.paymentsOut.filter(p=>p.date.startsWith(cur)), p=>p.amount);
+  const debt = sum(state.invoices.filter(isOutstanding), inv=>invoiceRemain(inv));
+  const overdue = state.invoices.filter(inv=>invoiceStatus(inv)==='qua_han').length;
+
+  // biểu đồ 6 tháng
+  const months=[]; const d=new Date();
+  for(let i=5;i>=0;i--){ const dt=new Date(d.getFullYear(), d.getMonth()-i,1); months.push(dt.toISOString().slice(0,7)); }
+  const thuData=months.map(m=>sum(state.paymentsIn.filter(p=>p.date.startsWith(m)),p=>p.amount));
+  const chiData=months.map(m=>sum(state.paymentsOut.filter(p=>p.date.startsWith(m)),p=>p.amount));
+  const mLabels=months.map(m=>'T'+Number(m.slice(5,7)));
+
+  const dues = state.invoices.filter(isOutstanding).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,6);
+  const ending = state.contracts.filter(c=>c.status==='con_hieu_luc' && c.end<='2027-01-30').slice(0,5);
+
+  return `
+  <div class="page-head"><h2>📊 Tổng quan</h2>
+    <div class="spacer"></div>
+    <span style="color:var(--muted);font-size:12.5px">Kỳ hiện tại: ${periodLabel(cur)}</span></div>
+  <div class="grid c4">
+    <div class="stat"><div class="k">Tổng số phòng</div><div class="v">${rooms.length}</div><div class="s">${state.clusters.length} cụm nhà trọ</div></div>
+    <div class="stat"><div class="k">Đang cho thuê</div><div class="v" style="color:var(--orange)">${occ.length}</div><div class="s">Tỷ lệ lấp đầy ${occRate}%</div></div>
+    <div class="stat"><div class="k">Phòng trống</div><div class="v" style="color:var(--green)">${free.length}</div><div class="s">Bảo trì: ${maint.length} · Giữ chỗ: ${rooms.filter(r=>r.status==='giu_chu').length}</div></div>
+    <div class="stat"><div class="k">Khách đang ở</div><div class="v">${activeTenants().length}</div><div class="s">Hợp đồng còn hiệu lực: ${state.contracts.filter(c=>c.status==='con_hieu_luc').length}</div></div>
+    <div class="stat"><div class="k">Thu tháng ${Number(cur.slice(5,7))}</div><div class="v" style="color:var(--green)">${money(inc)}</div><div class="s">Theo sổ thu</div></div>
+    <div class="stat"><div class="k">Chi tháng ${Number(cur.slice(5,7))}</div><div class="v" style="color:var(--red)">${money(exp)}</div><div class="s">Theo sổ chi</div></div>
+    <div class="stat"><div class="k">Lợi nhuận tháng</div><div class="v" style="color:var(--primary)">${money(inc-exp)}</div><div class="s">Thu trừ Chi</div></div>
+    <div class="stat"><div class="k">Tổng công nợ</div><div class="v" style="color:${debt>0?'var(--red)':'var(--green)'}">${money(debt)}</div><div class="s">${overdue} hoá đơn quá hạn</div></div>
+  </div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>Thu – Chi 6 tháng gần nhất</h3>${barChart(mLabels,[{name:'Thu',color:'#2b8a3e',data:thuData},{name:'Chi',color:'#c92a2a',data:chiData}])}</div>
+    <div class="card"><h3>Tình trạng phòng</h3>${donut([
+      {label:'Đang thuê',value:occ.length,color:'#e8590c'},
+      {label:'Trống',value:free.length,color:'#2b8a3e'},
+      {label:'Bảo trì',value:maint.length,color:'#868e96'},
+      {label:'Giữ chỗ',value:rooms.filter(r=>r.status==='giu_chu').length,color:'#5f3dc4'}])}</div>
+  </div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>⚠️ Cần lưu ý — Hoá đơn còn nợ</h3>
+      ${dues.length? `<div class="table-scroll"><table class="tbl"><thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Hạn</th><th style="text-align:right">Còn nợ</th></tr></thead><tbody>
+      ${dues.map(inv=>{const r=rmById(inv.roomId);const t=tnById(inv.tenantId);return `<tr><td>${inv.code}</td><td>${roomLabel(r)}</td><td>${esc(t?.name||'—')}</td><td>${fmtDate(inv.due)}</td><td style="text-align:right;color:var(--red);font-weight:700">${money(invoiceRemain(inv))}</td></tr>`}).join('')}
+      </tbody></table></div>` : '<p style="color:var(--green)">Không còn hoá đơn nợ.</p>'}
+    </div>
+    <div class="card"><h3>📄 Hợp đồng sắp đến hạn</h3>
+      ${ending.length? `<table class="tbl"><tbody>${ending.map(c=>{const t=tnById(c.tenantId);const r=rmById(c.roomId);return `<tr><td>${esc(t?.name||'')}</td><td>${roomLabel(r)}</td><td>Hạn ${fmtDate(c.end)}</td></tr>`}).join('')}</tbody></table>` : '<p>Không có hợp đồng sắp hết hạn.</p>'}
+      <h3 style="margin-top:16px">🕒 Hoạt động gần đây</h3>
+      ${state.audit.slice(0,5).map(a=>`<div style="font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line)"><b>${esc(a.user)}</b> ${esc(a.action)} ${esc(a.entity)} · <span style="color:var(--muted)">${a.ts}</span></div>`).join('')}
+    </div>
+  </div>`;
+};
+
+/* ---------- 2. CỤM NHÀ TRỌ ---------- */
+VIEWS['cum-nha-tro'] = function(){
+  const fType = ui.filters.type;
+  const list = state.clusters.filter(c=>!fType || c.type===fType);
+  const canEdit = ['chu_tro','quan_ly'].includes(SESSION.role);
+  return `
+  <div class="page-head"><h2>🏢 Cụm nhà trọ</h2><div class="spacer"></div>
+    ${canEdit?'<button class="btn" data-action="openClusterForm">＋ Thêm cụm</button>':''}</div>
+  ${filterRow([{key:'type',label:'Loại cụm',options:Object.entries(CLUSTER_TYPES).map(([v,o])=>({v,t:o.label}))}])}
+  <div class="grid c3">
+    ${list.map(c=>{
+      const rooms=clusterRooms(c.id); const occ=rooms.filter(r=>r.status==='dang_thue').length;
+      const rate=rooms.length?Math.round(occ/rooms.length*100):0;
+      const inc=sum(state.paymentsIn.filter(p=>p.clusterId===c.id && p.date.startsWith(curPeriod())),p=>p.amount);
+      return `<div class="obj-card">
+        <div class="row"><div class="t">${esc(c.name)}</div><span class="tag ${c.type}">${CLUSTER_TYPES[c.type].label}</span></div>
+        <div class="m">📍 ${esc(c.address)||'—'}<br>👤 ${esc(c.contact||'')} · ${esc(c.phone||'')}</div>
+        <div class="row" style="font-size:12.5px;color:var(--muted)">
+          <span>${rooms.length} phòng · ${occ} đang thuê</span><b style="color:${rate>=70?'var(--green)':'var(--orange)'}">${rate}%</b>
+        </div>
+        <div style="font-size:12.5px;margin:6px 0">Thu kỳ này: <b>${money(inc)}</b></div>
+        <div class="row">
+          ${canEdit?`<button class="btn ghost sm" data-action="openClusterForm" data-id="${c.id}">Sửa</button>
+          <button class="btn gray sm" data-action="nav" data-key="phong" data-cluster="${c.id}">Xem phòng</button>
+          ${SESSION.role==='chu_tro'?`<button class="btn red sm" data-action="deleteCluster" data-id="${c.id}">Xoá</button>`:''}`:''}
+        </div></div>`;
+    }).join('')}
+    ${!list.length?'<div class="card">Chưa có cụm nào phù hợp bộ lọc.</div>':''}
+  </div>`;
+};
+
+/* ---------- 3. PHÒNG ---------- */
+VIEWS['phong'] = function(){
+  const fc=ui.filters.cluster, fSt=ui.filters.status, q=(ui.q||'').toLowerCase();
+  const list=state.rooms.filter(r=>(!fc||r.clusterId===fc)&&(!fSt||r.status===fSt)&&(!q||r.code.toLowerCase().includes(q)));
+  const canEdit=['chu_tro','quan_ly'].includes(SESSION.role);
+  return `
+  <div class="page-head"><h2>🛏️ Phòng trọ</h2><div class="spacer"></div>
+    <input placeholder="Tìm mã phòng…" style="width:180px" data-searchbox value="${esc(ui.q)}">
+    ${canEdit?'<button class="btn" data-action="openRoomForm">＋ Thêm phòng</button>':''}</div>
+  ${filterRow([
+    {key:'cluster',label:'Cụm nhà trọ',options:clusterOptions()},
+    {key:'status',label:'Trạng thái',options:Object.entries(ROOM_STATUS).map(([v,o])=>({v,t:o.label}))}])}
+  <div class="grid c3">
+    ${list.map(r=>{
+      const c=clById(r.clusterId); const tn=tnById(r.tenantId)||state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
+      const st=ROOM_STATUS[r.status];
+      return `<div class="obj-card">
+        <div class="row"><div class="t">${esc(r.code)} <span style="color:var(--muted);font-weight:500;font-size:12px">· ${esc(r.sub||'')}</span></div>
+        <span class="tag ${st.cls}">${st.label}</span></div>
+        <div class="m">🏢 ${esc(c?.name||'—')}<br>📐 ${r.area} m² · 💰 <b>${money(r.rent)}</b>/tháng</div>
+        <div class="amen">${(r.amenities||[]).join(' · ')||'Không có tiện nghi ghi chú'}</div>
+        ${r.amenOther?`<div class="amen" style="color:var(--primary)">➕ ${esc(r.amenOther)}</div>`:''}
+        <div style="margin:6px 0;font-size:12px;color:var(--muted)">${roomCodeBadges(r)}</div>
+        <div style="margin:8px 0;font-size:12.5px">${tn?`👤 Khách: <b>${esc(tn.name)}</b>`:'Chưa có khách ở'}</div>
+        <div class="row">
+          ${canEdit?`<button class="btn ghost sm" data-action="openRoomForm" data-id="${r.id}">Sửa</button>`:''}
+          ${r.status==='trong' && ['chu_tro','quan_ly'].includes(SESSION.role)?`<button class="btn green sm" data-action="openCheckIn" data-id="${r.id}">Nhận phòng</button>`:''}
+          ${r.status==='dang_thue' && ['chu_tro','quan_ly'].includes(SESSION.role)?`<button class="btn orange sm" data-action="openCheckOut" data-id="${r.id}">Trả phòng</button>`:''}
+        </div></div>`;
+    }).join('')}
+    ${!list.length?'<div class="card">Không có phòng phù hợp.</div>':''}
+  </div>`;
+};
+
+/* ---------- 4. KHÁCH ---------- */
+VIEWS['khach'] = function(){
+  const fc=ui.filters.cluster, fSt=ui.filters.status, q=(ui.q||'').toLowerCase();
+  const list=state.tenants.filter(t=>(!fSt||t.status===fSt)&&(!q||(t.name+t.phone+(t.cccd||'')).toLowerCase().includes(q))
+    && (!fc || (t.roomId&&rmById(t.roomId)?.clusterId===fc) || t.history.some(h=>h.clusterId===fc)));
+  const canEdit=['chu_tro','quan_ly'].includes(SESSION.role);
+  const rows=list.map(t=>{
+    const r=t.roomId?rmById(t.roomId):null; const c=r?clById(r.clusterId):null; const st=TENANT_STATUS[t.status];
+    return `<tr>
+      <td><b>${esc(t.name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(t.job||'')}</span></td>
+      <td>${esc(t.phone)}<br><span style="color:var(--muted);font-size:12px">CCCD: ${esc(t.cccd||'—')}</span></td>
+      <td>${r?`${roomLabel(r)}<br><span style="color:var(--muted);font-size:12px">${esc(c?.name||'')}</span>`:'—'}</td>
+      <td>${money(t.deposit||0)}</td>
+      <td>${t.commission>0?`${esc(t.referrerName||'—')}<br><b>${money(t.commission)}</b> · Đã chi ${money(t.commissionPaidAmount||0)}<br><span class="tag mot_phan">${t.paySchedule==='cuoi_thang'?'Trả cuối tháng':'Trả đầu tháng'}</span> ${(t.commissionPaidAmount||0)>=t.commission&&t.commission>0?'<span class="tag da_thanh_toan">Đã chi đủ</span>':(t.commissionPaidAmount||0)>0?'<span class="tag mot_phan">Chi một phần</span>':'<span class="tag qua_han">Chưa chi</span>'}`:'<span style="color:var(--muted)">—</span>'}</td>
+      <td><span class="tag ${st.cls}">${st.label}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn ghost sm" data-action="viewTenant" data-id="${t.id}">Chi tiết</button>
+        ${canEdit?`<button class="btn gray sm" data-action="openTenantForm" data-id="${t.id}">Sửa</button>`:''}
+        ${canEdit && t.status==='dang_cho'?`<button class="btn green sm" data-action="openCheckInForTenant" data-id="${t.id}">Ký HĐ</button>`:''}
+        ${canEdit && t.status!=='dang_o'?`<button class="btn red sm" data-action="deleteTenant" data-id="${t.id}">Xoá</button>`:''}
+      </td></tr>`;
+  }).join('');
+  return `
+  <div class="page-head"><h2>👥 Khách thuê</h2><div class="spacer"></div>
+    <input placeholder="Tên / SĐT / CCCD…" style="width:220px" data-searchbox value="${esc(ui.q)}">
+    ${canEdit?'<button class="btn" data-action="openTenantForm">＋ Thêm khách</button>':''}</div>
+  ${filterRow([
+    {key:'cluster',label:'Cụm nhà trọ',options:clusterOptions()},
+    {key:'status',label:'Trạng thái',options:Object.entries(TENANT_STATUS).map(([v,o])=>({v,t:o.label}))}])}
+  <div class="card"><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Khách</th><th>Liên hệ</th><th>Phòng hiện tại</th><th>Cọc</th><th>Hoa hồng giới thiệu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--muted)">Chưa có khách.</td></tr>'}</tbody>
+  </table></div></div>`;
+};
+</script>
+<script>/* ================= GIAO DIỆN PHẦN B: Điện nước · Hoá đơn · Thu · Chi · Báo cáo · Cài đặt ================= */
+
+/* ---------- 5. ĐIỆN NƯỚC ---------- */
+VIEWS['dien-nuoc'] = function(){
+  const fc=ui.filters.cluster, fPer=ui.filters.period || curPeriod();
+  const rooms=state.rooms.filter(r=>!fc||r.clusterId===fc);
+  const rows=rooms.map(r=>{
+    const e=state.readings.find(x=>x.roomId===r.id&&x.period===fPer&&x.type==='dien');
+    const w=state.readings.find(x=>x.roomId===r.id&&x.period===fPer&&x.type==='nuoc');
+    const cc=clById(r.clusterId)?.type==='chung_cu';
+    return `<tr>
+      <td><b>${roomLabel(r)}</b><br><span style="font-size:11px;color:var(--muted)">⚡ ${esc(r.codeElec||'—')}${cc?'':` · 💧 ${esc(r.codeWater||'—')}`} · 📶 ${esc(r.codeWifi||'—')}</span></td>
+      <td>${clById(r.clusterId)?.name||'—'}</td>
+      <td>${e?`${e.old} → ${e.nw} · ${e.usage} kWh · <b>${money(e.amount)}</b>`:'<span style="color:var(--muted)">Chưa ghi</span>'}</td>
+      <td>${w?`${w.old} → ${w.nw} · ${w.usage} m³ · <b>${money(w.amount)}</b>`:'<span style="color:var(--muted)">Chưa ghi</span>'}</td>
+      <td>
+        <button class="btn ghost sm" data-action="openReadingForm" data-room="${r.id}" data-type="dien">Điện</button>
+        <button class="btn ghost sm" data-action="openReadingForm" data-room="${r.id}" data-type="nuoc">Nước</button>
+      </td></tr>`;
+  }).join('');
+  const totE=sum(state.readings.filter(x=>x.period===fPer&&x.type==='dien'&&(!fc||x.clusterId===fc)),x=>x.amount);
+  const totW=sum(state.readings.filter(x=>x.period===fPer&&x.type==='nuoc'&&(!fc||x.clusterId===fc)),x=>x.amount);
+  const periods=[...new Set(state.readings.map(x=>x.period))].sort().reverse();
+  return `
+  <div class="page-head"><h2>⚡ Điện nước</h2><div class="spacer"></div>
+    <span style="color:var(--muted);font-size:12.5px">Kỳ: <b>${periodLabel(fPer)}</b></span></div>
+  ${filterRow([
+    {key:'cluster',label:'Cụm nhà trọ',options:clusterOptions()},
+    {key:'period',label:'Kỳ ghi chỉ số',options:periods.map(p=>({v:p,t:periodLabel(p)}))}])}
+  <div class="grid c3" style="margin-bottom:14px">
+    <div class="stat"><div class="k">Tiền điện kỳ này</div><div class="v" style="color:var(--orange)">${money(totE)}</div></div>
+    <div class="stat"><div class="k">Tiền nước kỳ này</div><div class="v" style="color:var(--primary)">${money(totW)}</div></div>
+    <div class="stat"><div class="k">Tổng</div><div class="v">${money(totE+totW)}</div></div>
+  </div>
+  <div class="card"><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Phòng</th><th>Cụm</th><th>Điện (kWh)</th><th>Nước (m³)</th><th>Ghi chỉ số</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+};
+
+/* ---------- 6. HOÁ ĐƠN ---------- */
+VIEWS['hoa-don'] = function(){
+  const fc=ui.filters.cluster, fSt=ui.filters.status, fPer=ui.filters.period;
+  let list=[...state.invoices];
+  if(fc) list=list.filter(i=>i.clusterId===fc);
+  if(fPer) list=list.filter(i=>i.period===fPer);
+  if(fSt) list=list.filter(i=>invoiceStatus(i)===fSt);
+  list.sort((a,b)=>b.period.localeCompare(a.period)||b.code.localeCompare(a.code));
+  const periods=[...new Set(state.invoices.map(i=>i.period))].sort().reverse();
+  const rows=list.map(inv=>{
+    const r=rmById(inv.roomId); const t=tnById(inv.tenantId); const st=INVOICE_STATUS[invoiceStatus(inv)];
+    return `<tr>
+      <td><b>${inv.code}</b><br><span style="color:var(--muted);font-size:12px">${periodLabel(inv.period)}</span></td>
+      <td>${roomLabel(r)}${r?`<br><span style="color:var(--muted);font-size:11px">⚡ ${esc(r.codeElec||'—')}${clById(r.clusterId)?.type==='chung_cu'?'':' · 💧 '+esc(r.codeWater||'—')} · 📶 ${esc(r.codeWifi||'—')}</span>`:''}</td><td>${esc(t?.name||'—')}</td>
+      <td style="text-align:right">${money(inv.total)}</td>
+      <td style="text-align:right">${money(inv.paid||0)}</td>
+      <td style="text-align:right;color:${invoiceRemain(inv)>0?(isOutstanding(inv)?'var(--red)':'var(--muted)'):'var(--green)'};font-weight:700">${money(invoiceRemain(inv))}</td>
+      <td>${fmtDate(inv.due)}</td>
+      <td><span class="tag ${st.cls}">${st.label}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn ghost sm" data-action="openInvoiceDetail" data-id="${inv.id}">Xem</button>
+        ${invoiceRemain(inv)>0 && ['chu_tro','quan_ly','ke_toan'].includes(SESSION.role)?`<button class="btn green sm" data-action="openPayInvoice" data-id="${inv.id}">Thu tiền</button>`:''}
+      </td></tr>`;
+  }).join('');
+  return `
+  <div class="page-head"><h2>🧾 Hoá đơn</h2><div class="spacer"></div>
+    ${['chu_tro','quan_ly'].includes(SESSION.role)?'<button class="btn" data-action="openGenInvoice">⚙ Tạo hoá đơn theo kỳ</button>':''}</div>
+  ${filterRow([
+    {key:'cluster',label:'Cụm',options:clusterOptions()},
+    {key:'period',label:'Kỳ',options:periods.map(p=>({v:p,t:periodLabel(p)}))},
+    {key:'status',label:'Trạng thái',options:Object.entries(INVOICE_STATUS).map(([v,o])=>({v,t:o.label}))}])}
+  <div class="card"><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Mã / Kỳ</th><th>Phòng</th><th>Khách</th><th style="text-align:right">Tổng</th><th style="text-align:right">Đã thu</th><th style="text-align:right">Còn nợ</th><th>Hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="9" style="text-align:center;color:var(--muted)">Chưa có hoá đơn.</td></tr>'}</tbody>
+  </table></div></div>`;
+};
+
+/* ---------- 7. THU ---------- */
+VIEWS['thu'] = function(){
+  const fc=ui.filters.cluster, fCat=ui.filters.category, fPer=ui.filters.period;
+  let list=[...state.paymentsIn];
+  if(fc)list=list.filter(p=>p.clusterId===fc); if(fCat)list=list.filter(p=>p.category===fCat);
+  if(fPer)list=list.filter(p=>p.date.startsWith(fPer));
+  list.sort((a,b)=>b.date.localeCompare(a.date));
+  const rows=list.map(p=>{
+    const t=tnById(p.tenantId); const r=p.roomId?rmById(p.roomId):null;
+    const cat=THU_CATS.find(c=>c.v===p.category);
+    return `<tr><td>${fmtDate(p.date)}</td><td>${cat?.n||p.category}</td>
+      <td>${esc(p.payer||t?.name||'—')}${r?`<br><span style="color:var(--muted);font-size:12px">${roomLabel(r)}</span>`:''}</td>
+      <td>${esc(p.method||'')}</td><td>${esc(p.note||'')}</td>
+      <td style="text-align:right;font-weight:700;color:var(--green)">+${money(p.amount)}</td>
+      <td>${['chu_tro','ke_toan'].includes(SESSION.role)?`<button class="btn red sm" data-action="deletePaymentIn" data-id="${p.id}">Xoá</button>`:''}</td></tr>`;
+  }).join('');
+  const total=sum(list,p=>p.amount);
+  return `
+  <div class="page-head"><h2>💰 Sổ thu</h2><div class="spacer"></div>
+    ${['chu_tro','quan_ly','ke_toan'].includes(SESSION.role)?'<button class="btn" data-action="openPayInForm">＋ Ghi khoản thu</button>':''}</div>
+  ${filterRow([
+    {key:'cluster',label:'Cụm',options:clusterOptions()},
+    {key:'category',label:'Loại thu',options:THU_CATS.map(c=>({v:c.v,t:c.n}))},
+    {key:'period',label:'Kỳ (YYYY-MM)',options:[],all:'Tất cả'}])}
+  <div class="stat" style="margin-bottom:14px">Tổng thu lọc được: <b style="color:var(--green)">${money(total)}</b> · ${list.length} khoản</div>
+  <div class="card"><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Ngày</th><th>Loại thu</th><th>Người nộp / Phòng</th><th>Phương thức</th><th>Ghi chú</th><th style="text-align:right">Số tiền</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+};
+
+/* ---------- 8. CHI ---------- */
+VIEWS['chi'] = function(){
+  const fc=ui.filters.cluster, fCat=ui.filters.category, fPer=ui.filters.period;
+  let list=[...state.paymentsOut];
+  if(fc)list=list.filter(p=>p.clusterId===fc); if(fCat)list=list.filter(p=>p.category===fCat);
+  if(fPer)list=list.filter(p=>p.date.startsWith(fPer));
+  list.sort((a,b)=>b.date.localeCompare(a.date));
+  const rows=list.map(p=>{
+    const cat=CHI_CATS.find(c=>c.v===p.category); const c=clById(p.clusterId);
+    return `<tr><td>${fmtDate(p.date)}</td><td>${cat?.n||p.category}</td><td>${esc(p.note||'')}</td>
+      <td>${esc(p.payee||'')}</td><td>${esc(c?.name||'—')}</td>
+      <td style="text-align:right;font-weight:700;color:var(--red)">−${money(p.amount)}</td>
+      <td>${SESSION.role==='chu_tro'?`<button class="btn red sm" data-action="deletePaymentOut" data-id="${p.id}">Xoá</button>`:''}</td></tr>`;
+  }).join('');
+  const total=sum(list,p=>p.amount);
+  return `
+  <div class="page-head"><h2>💸 Sổ chi</h2><div class="spacer"></div>
+    ${['chu_tro','ke_toan'].includes(SESSION.role)?'<button class="btn" data-action="openPayOutForm">＋ Ghi khoản chi</button>':''}</div>
+  ${filterRow([
+    {key:'cluster',label:'Cụm',options:clusterOptions()},
+    {key:'category',label:'Danh mục chi',options:CHI_CATS.map(c=>({v:c.v,t:c.n}))},
+    {key:'period',label:'Kỳ (YYYY-MM)',options:[],all:'Tất cả'}])}
+  <div class="stat" style="margin-bottom:14px">Tổng chi lọc được: <b style="color:var(--red)">${money(total)}</b> · ${list.length} khoản</div>
+  <div class="card"><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Ngày</th><th>Danh mục</th><th>Diễn giải</th><th>Người nhận</th><th>Cụm</th><th style="text-align:right">Số tiền</th><th></th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+};
+
+/* ---------- 9. BÁO CÁO ---------- */
+VIEWS['bao-cao'] = function(){
+  const fPer=ui.filters.period || curPeriod();
+  const ins=state.paymentsIn.filter(p=>p.date.startsWith(fPer));
+  const outs=state.paymentsOut.filter(p=>p.date.startsWith(fPer));
+  const inc=sum(ins,p=>p.amount), exp=sum(outs,p=>p.amount);
+  const occ=state.rooms.filter(r=>r.status==='dang_thue').length;
+  const debtRows=state.invoices.filter(isOutstanding)
+    .map(i=>({i,r:rmById(i.roomId),t:tnById(i.tenantId)}));
+  const byCluster=state.clusters.map(c=>{
+    const rooms=clusterRooms(c.id); const oc=rooms.filter(r=>r.status==='dang_thue').length;
+    const ti=sum(state.paymentsIn.filter(p=>p.clusterId===c.id&&p.date.startsWith(fPer)),p=>p.amount);
+    const to=sum(state.paymentsOut.filter(p=>p.clusterId===c.id&&p.date.startsWith(fPer)),p=>p.amount);
+    return {c,rooms:rooms.length,oc,rate:rooms.length?Math.round(oc/rooms.length*100):0,ti,to,loai:ti-to};
+  });
+  const thuPie=THU_CATS.map(c=>({label:c.n,value:sum(ins.filter(p=>p.category===c.v),p=>p.amount)})).filter(x=>x.value>0);
+  const palette=['#3b5bdb','#2b8a3e','#e8590c','#5f3dc4','#c92a2a','#1971a8','#868e96'];
+  const pie=thuPie.map((p,i)=>({label:p.label,value:p.value,color:palette[i%palette.length]}));
+  const periods=[...new Set([...state.paymentsIn.map(p=>p.date.slice(0,7)),...state.paymentsOut.map(p=>p.date.slice(0,7))])].sort().reverse();
+  // trạng thái phòng toàn bộ
+  const cnt={trong:0,dang_thue:0,bao_tri:0,giu_chu:0};
+  state.rooms.forEach(r=>{cnt[r.status]=(cnt[r.status]||0)+1;});
+  const roomRows=state.rooms.map(r=>{const c=clById(r.clusterId);
+    const t=state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
+    const ct=state.contracts.find(x=>x.roomId===r.id&&x.status==='con_hieu_luc');
+    const inv=latestInvoice(r.id);
+    return {r,c,t,ct,inv};}).sort((a,b)=>(a.c?.name||'').localeCompare(b.c?.name||'')||(a.r.code||'').localeCompare(b.r.code||''));
+  // khách mới / trả phòng trong kỳ
+  const newInPer=state.contracts.filter(ct=>ct.start.startsWith(fPer))
+    .map(ct=>({ct,t:tnById(ct.tenantId),r:rmById(ct.roomId)}));
+  const outPer=state.tenants.flatMap(t=>(t.history||[]).filter(h=>h.to&&h.to.startsWith(fPer)).map(h=>({t,h,r:rmById(h.roomId)})));
+  // chi đầy đủ theo danh mục + danh sách phiếu chi trong kỳ
+  const expByCat=CHI_CATS.map(c=>({...c,count:outs.filter(p=>p.category===c.v).length,v:sum(outs.filter(p=>p.category===c.v),p=>p.amount)}));
+  const chiTotal=sum(expByCat,c=>c.v);
+  return `
+  <div class="page-head"><h2>📈 Báo cáo</h2><div class="spacer"></div>
+    <button class="btn ghost" data-action="exportReportCsv">⬇ Xuất CSV</button>
+    <button class="btn ghost" data-action="exportReportPdf">⬇ Xuất PDF</button></div>
+  ${filterRow([{key:'period',label:'Kỳ báo cáo',options:periods.map(p=>({v:p,t:periodLabel(p)}))}])}
+  <div class="grid c4">
+    <div class="stat"><div class="k">Tổng thu ${periodLabel(fPer)}</div><div class="v" style="color:var(--green)">${money(inc)}</div></div>
+    <div class="stat"><div class="k">Tổng chi ${periodLabel(fPer)}</div><div class="v" style="color:var(--red)">${money(exp)}</div></div>
+    <div class="stat"><div class="k">Lợi nhuận</div><div class="v" style="color:var(--primary)">${money(inc-exp)}</div></div>
+    <div class="stat"><div class="k">Phòng đang thuê</div><div class="v">${occ}/${state.rooms.length}</div><div class="s">Còn nợ: ${money(sum(debtRows,d=>invoiceRemain(d.i)))}</div></div>
+  </div>
+  <div class="grid c4" style="margin-top:14px">
+    <div class="stat"><div class="k">Phòng trống</div><div class="v">${cnt.trong}</div><div class="s">Sẵn sàng cho thuê</div></div>
+    <div class="stat"><div class="k">Phòng đang thuê</div><div class="v">${cnt.dang_thue}</div><div class="s">Bảo trì ${cnt.bao_tri} · Giữ chỗ ${cnt.giu_chu}</div></div>
+    <div class="stat"><div class="k">Khách mới trong kỳ</div><div class="v" style="color:var(--green)">${newInPer.length}</div><div class="s">Hợp đồng bắt đầu trong ${periodLabel(fPer)}</div></div>
+    <div class="stat"><div class="k">Trả phòng trong kỳ</div><div class="v" style="color:var(--orange)">${outPer.length}</div><div class="s">Đã kết thúc lưu trú</div></div>
+  </div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>Thu theo loại khoản</h3>${pie.length?donut(pie):'<p>Chưa có khoản thu.</p>'}</div>
+    <div class="card"><h3>Hiệu quả theo cụm</h3><div class="table-scroll"><table class="tbl">
+      <thead><tr><th>Cụm</th><th>Phòng</th><th>Đang thuê</th><th>Lấp đầy</th><th style="text-align:right">Thu</th><th style="text-align:right">Chi</th><th style="text-align:right">Lãi</th></tr></thead>
+      <tbody>${byCluster.map(b=>`<tr><td>${esc(b.c.name)}</td><td>${b.rooms}</td><td>${b.oc}</td><td>${b.rate}%</td>
+        <td style="text-align:right">${money(b.ti)}</td><td style="text-align:right">${money(b.to)}</td>
+        <td style="text-align:right;font-weight:700;color:${b.loai>=0?'var(--green)':'var(--red)'}">${money(b.loai)}</td></tr>`).join('')}</tbody>
+      </table></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>🗂 Toàn bộ cụm · từng phòng (${state.rooms.length} phòng)</h3><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Cụm</th><th>Phòng</th><th>Loại cụm</th><th>Trạng thái</th><th style="text-align:right">Giá/tháng</th><th>Khách</th><th>Hạn thanh toán</th><th>Tình trạng thu</th><th style="text-align:right">Hoa hồng khách mới</th></tr></thead>
+    <tbody>${roomRows.map(x=>{
+      const ist=x.inv?INVOICE_STATUS[invoiceStatus(x.inv)]:null;
+      const comm = x.t && x.t.commission>0 ? `${money(x.t.commission)}<br><span style="color:var(--muted);font-size:11px">đã chi ${money(x.t.commissionPaidAmount||0)}</span>` : '—';
+      return `<tr>
+      <td>${esc(x.c?.name||'—')}</td><td><b>${roomLabel(x.r)}</b></td>
+      <td>${CLUSTER_TYPES[x.c?.type]?.label||'—'}</td>
+      <td><span class="tag ${ROOM_STATUS[x.r.status].cls}">${ROOM_STATUS[x.r.status].label}</span></td>
+      <td style="text-align:right">${money(x.r.rent)}</td>
+      <td>${esc(x.t?.name||'—')}</td>
+      <td>${x.inv?fmtDate(x.inv.due):'—'}</td>
+      <td>${ist?`<span class="tag ${ist.cls}">${ist.label}</span>`:'—'}</td>
+      <td style="text-align:right">${comm}</td></tr>`;}).join('')}
+  </tbody></table></div></div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>🟢 Khách mới nhận trong ${periodLabel(fPer)} (${newInPer.length})</h3><div class="table-scroll"><table class="tbl">
+      <thead><tr><th>Ngày nhận</th><th>Khách</th><th>Phòng</th><th>Người giới thiệu</th><th style="text-align:right">Hoa hồng</th></tr></thead>
+      <tbody>${newInPer.map(x=>`<tr>
+        <td>${fmtDate(x.ct.start)}</td><td><b>${esc(x.t?.name||'—')}</b></td>
+        <td>${roomLabel(x.r)}</td>
+        <td>${esc(x.ct.referrerName||'—')}${x.t?` <span class="tag mot_phan">${x.t.paySchedule==='cuoi_thang'?'trả cuối tháng':'trả đầu tháng'}</span>`:''}</td>
+        <td style="text-align:right">${x.ct.commission>0?money(x.ct.commission):'—'}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center">Không có khách mới trong kỳ.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h3>🟠 Trả phòng trong ${periodLabel(fPer)} (${outPer.length})</h3><div class="table-scroll"><table class="tbl">
+      <thead><tr><th>Ngày trả</th><th>Khách</th><th>Phòng</th><th>Lý do</th></tr></thead>
+      <tbody>${outPer.map(x=>`<tr>
+        <td>${fmtDate(x.h.to)}</td><td><b>${esc(x.t.name)}</b></td>
+        <td>${x.r?roomLabel(x.r):esc(x.h.roomId)}</td>
+        <td>${esc(x.h.reason||'')}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center">Không có trả phòng trong kỳ.</td></tr>'}</tbody></table></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>💸 Chi tiết chi theo danh mục – ${periodLabel(fPer)}</h3><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Danh mục chi</th><th style="text-align:center">Số phiếu</th><th style="text-align:right">Thành tiền</th><th>Tỷ trọng</th></tr></thead>
+    <tbody>${expByCat.map(c=>{const pct=chiTotal>0?Math.round(c.v/chiTotal*100):0;return `<tr>
+      <td>${c.n}</td><td style="text-align:center">${c.count}</td>
+      <td style="text-align:right">${money(c.v)}</td>
+      <td><span class="bar"><i style="width:${pct}%"></i></span> ${pct}%</td></tr>`;}).join('')}
+      <tr style="font-weight:700;background:var(--bg)"><td>TỔNG CHI</td><td style="text-align:center">${outs.length}</td>
+      <td style="text-align:right;color:var(--red)">${money(chiTotal)}</td><td>100%</td></tr></tbody></table></div>
+    <h3 style="font-size:14px;margin-top:14px">Danh sách phiếu chi trong kỳ</h3>
+    <div class="table-scroll"><table class="tbl">
+      <thead><tr><th>Ngày</th><th>Danh mục</th><th>Người nhận</th><th>Diễn giải</th><th style="text-align:right">Số tiền</th></tr></thead>
+      <tbody>${outs.map(p=>`<tr><td>${fmtDate(p.date)}</td>
+        <td>${(CHI_CATS.find(c=>c.v===p.category)||{}).n||p.category}</td>
+        <td>${esc(p.payee||'—')}</td><td>${esc(p.note||'')}</td>
+        <td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center">Không có khoản chi trong kỳ.</td></tr>'}</tbody>
+    </table></div></div>
+  <div class="card" style="margin-top:14px"><h3>📋 Danh sách công nợ</h3><div class="table-scroll"><table class="tbl">
+    <thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Kỳ</th><th>Hạn</th><th style="text-align:right">Còn nợ</th><th>Trạng thái</th></tr></thead>
+    <tbody>${debtRows.map(d=>`<tr><td>${d.i.code}</td><td>${roomLabel(d.r)}</td><td>${esc(d.t?.name||'—')}</td>
+      <td>${periodLabel(d.i.period)}</td><td>${fmtDate(d.i.due)}</td>
+      <td style="text-align:right;color:var(--red);font-weight:700">${money(invoiceRemain(d.i))}</td>
+      <td><span class="tag ${INVOICE_STATUS[invoiceStatus(d.i)].cls}">${INVOICE_STATUS[invoiceStatus(d.i)].label}</span></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--green)">Không có công nợ.</td></tr>'}</tbody>
+  </table></div></div>`;
+};
+
+/* ---------- 10. CÀI ĐẶT ---------- */
+VIEWS['cai-dat'] = function(){
+  const s=state.settings;
+  const tabs=[['chung','Thông tin chủ trọ'],['don_gia','Đơn giá & dịch vụ'],['quy_tac','Quy tắc thanh toán'],['tai_khoan','Tài khoản & phân quyền'],['du_lieu','Dữ liệu & sao lưu']];
+  const tab=ui.settingsTab||'chung';
+  let body='';
+  if(tab==='chung'){
+    body=`<form data-form="settingsChung" class="form-grid">
+      <label class="f">Tên đơn vị / chủ trọ<input name="companyName" value="${esc(s.companyName)}"></label>
+      <label class="f">Số điện thoại<input name="phone" value="${esc(s.phone)}"></label>
+      <label class="f">Email<input name="email" value="${esc(s.email)}"></label>
+      <label class="f">Số tài khoản ngân hàng<input name="bank" value="${esc(s.bank)}"></label>
+      <label class="f full">Địa chỉ<input name="address" value="${esc(s.address)}"></label>
+      <div class="full" style="text-align:right;margin-top:10px"><button class="btn">Lưu thông tin</button></div></form>`;
+  }else if(tab==='don_gia'){
+    body=`<form data-form="settingsPrice" class="form-grid">
+      <label class="f">Đơn giá điện (₫/kWh)<input name="elecPrice" type="number" value="${s.elecPrice}"></label>
+      <label class="f">Đơn giá nước (₫/m³)<input name="waterPrice" type="number" value="${s.waterPrice}"></label>
+      <label class="f">Phí giữ xe (₫/tháng)<input name="parkingFee" type="number" value="${s.parkingFee}"></label>
+      <label class="f">Phí Wifi (₫/tháng)<input name="wifiFee" type="number" value="${s.wifiFee}"></label>
+      <label class="f">Phí rác vệ sinh (₫/tháng)<input name="garbageFee" type="number" value="${s.garbageFee}"></label>
+      <label class="f">Thu kèm hoá đơn</label>
+      <div class="full" style="display:flex;gap:18px;margin-bottom:10px">
+        <label><input type="checkbox" name="ex_parking" ${s.extra.parking?'checked':''}> Phí giữ xe</label>
+        <label><input type="checkbox" name="ex_wifi" ${s.extra.wifi?'checked':''}> Phí Wifi</label>
+        <label><input type="checkbox" name="ex_garbage" ${s.extra.garbage?'checked':''}> Phí rác</label></div>
+      <div class="full" style="text-align:right"><button class="btn">Lưu đơn giá</button></div></form>`;
+  }else if(tab==='quy_tac'){
+    body=`<form data-form="settingsRule" class="form-grid">
+      <label class="f">Ngày đến hạn đóng (ngày trong tháng)<input name="dueDay" type="number" value="${s.dueDay}"></label>
+      <label class="f">Số ngày miễn phạt chậm<input name="lateFreeDays" type="number" value="${s.lateFreeDays}"></label>
+      <label class="f">Mức phật chậm trả (%/tháng, nhập 2 = 2%)<input name="lateRate" type="number" step="0.1" value="${s.lateRate*100}"></label>
+      <label class="f">Chính sách cọc mặc định</label>
+      <div class="full"><select name="depositPolicy"><option>1 tháng tiền phòng</option><option>2 tháng tiền phòng</option><option>Thoả thuận từng hợp đồng</option></select></div>
+      <div class="full" style="text-align:right;margin-top:10px"><button class="btn">Lưu quy tắc</button></div></form>`;
+  }else if(tab==='tai_khoan'){
+    body=`<div class="table-scroll"><table class="tbl"><thead><tr><th>Họ tên</th><th>SĐT</th><th>Vai trò</th><th>Cụm được giao</th><th></th></tr></thead><tbody>
+      ${state.users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.phone)}</td>
+      <td><span class="tag ${u.role==='chu_tro'?'dang_thue':'mot_phan'}">${ROLES[u.role].label}</span></td>
+      <td>${u.clusters.map(c=>clById(c)?.name||c).join(', ')||'Tất cả'}</td>
+      <td>${u.role!=='chu_tro'?`<button class="btn red sm" data-action="deleteUser" data-id="${u.id}">Xoá</button>`:''}</td></tr>`).join('')}
+      </tbody></table></div>
+      <form data-form="addUser" class="form-grid" style="margin-top:14px">
+        <label class="f">Họ tên<input name="name" required></label>
+        <label class="f">SĐT<input name="phone" required></label>
+        <label class="f">Vai trò<select name="role">${Object.entries(ROLES).map(([v,o])=>`<option value="${v}">${o.label}</option>`).join('')}</select></label>
+        <label class="f">Mật khẩu mặc định<input name="pass" value="123456"></label>
+        <div class="full" style="text-align:right"><button class="btn">Thêm tài khoản</button></div></form>`;
+  }else{
+    const aRows=state.audit.slice(0,30).map(a=>`<tr><td>${a.ts}</td><td>${esc(a.user)}</td><td>${esc(a.action)}</td><td>${esc(a.entity)} ${esc(a.detail)}</td></tr>`).join('');
+    body=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <button class="btn green" data-action="exportJson">⬇ Sao lưu toàn bộ (JSON)</button>
+        <label class="btn ghost" style="margin:0">⬆ Khôi phục từ file JSON<input type="file" accept=".json" data-action="importJsonFile" style="display:none"></label>
+        <button class="btn red" data-action="resetSeed">↺ Khôi phục dữ liệu mẫu</button>
+        <button class="btn orange" data-action="clearDemoData">🗑 Xoá dữ liệu mẫu (bắt đầu trống)</button></div>
+      <p style="font-size:12.5px;color:var(--muted)">Bản MVP lưu trong trình duyệt. Khi triển khai Supabase thật: dùng file <b>schema-supabase.sql</b> đi kèm, bật Realtime + Storage; dữ liệu sẽ đồng bộ đa thiết bị và tự sao lưu đám mây.</p>
+      <h3>Nhật ký thao tác (audit log)</h3>
+      <div class="table-scroll"><table class="tbl"><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th></tr></thead><tbody>${aRows}</tbody></table></div>`;
+  }
+  return `
+  <div class="page-head"><h2>⚙️ Cài đặt</h2></div>
+  <div class="tabs">${tabs.map(t=>`<button class="${tab===t[0]?'active':''}" data-action="setTab" data-tab="${t[0]}">${t[1]}</button>`).join('')}</div>
+  <div class="card">${body}</div>`;
+};
+</script>
+<script>/* ================= HÀNH ĐỘNG PHẦN A: Phiên · Cụm · Phòng · Khách ================= */
+const AMEN = ['Giường','Tủ','Điều hòa','Nóng lạnh','Wifi','Máy giặt','Ban công','Bể nước nóng'];
+
+function doLogin(){
+  SESSION.role = document.getElementById('loginRole').value;
+  SESSION.name = document.getElementById('loginName').value.trim() || ROLES[SESSION.role].label;
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  closeSidebar(); setHeader(); go('tong-quan');
+  toast('Chào mừng ' + SESSION.name, 'ok');
+}
+function doLogout(){ SESSION.name=''; SESSION.role=''; closeSidebar();
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+}
+
+/* ---------- cụm ---------- */
+function openClusterForm(id){
+  const c = id ? clById(id) : null;
+  openModal(`<h3>${c?'Sửa cụm nhà trọ':'Thêm cụm nhà trọ'}</h3>
+  <form data-form="saveCluster" class="form-grid">
+    <input type="hidden" name="id" value="${c?.id||''}">
+    <label class="f">Tên cụm *<input name="name" required value="${esc(c?.name||'')}"></label>
+    <label class="f">Loại cụm *<select name="type">${Object.entries(CLUSTER_TYPES).map(([v,o])=>`<option value="${v}" ${c?.type===v?'selected':''}>${o.label}</option>`).join('')}</select></label>
+    <label class="f full">Địa chỉ<input name="address" value="${esc(c?.address||'')}"></label>
+    <label class="f">Người đại diện<input name="contact" value="${esc(c?.contact||'')}"></label>
+    <label class="f">Số điện thoại<input name="phone" value="${esc(c?.phone||'')}"></label>
+    <label class="f full">Ghi chú<textarea name="note" rows="2">${esc(c?.note||'')}</textarea></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu</button></div>
+  </form>`);
+}
+function saveCluster(f){
+  const d=formData(f);
+  if(d.id){ const c=clById(d.id); Object.assign(c,{name:d.name,type:d.type,address:d.address,contact:d.contact,phone:d.phone,note:d.note}); audit('Cập nhật','Cụm',d.id,c.name); }
+  else { const c={id:uid(),name:d.name,type:d.type,address:d.address,contact:d.contact,phone:d.phone,note:d.note,createdAt:todayISO()}; state.clusters.push(c); audit('Thêm mới','Cụm',c.id,c.name); }
+  save(); closeModal(); render(); toast('Đã lưu cụm','ok');
+}
+function deleteCluster(id){
+  if(clusterRooms(id).length) return toast('Cụm đang có phòng, không thể xoá','err');
+  const c=clById(id); state.clusters=state.clusters.filter(x=>x.id!==id);
+  audit('Xoá','Cụm',id,c.name); save(); render(); toast('Đã xoá cụm');
+}
+
+/* ---------- phòng ---------- */
+function openRoomForm(id){
+  const r = id ? rmById(id) : null;
+  const amenChecked = a => (r?.amenities||[]).includes(a);
+  openModal(`<h3>${r?'Sửa phòng':'Thêm phòng'}</h3>
+  <form data-form="saveRoom" class="form-grid">
+    <input type="hidden" name="id" value="${r?.id||''}">
+    <label class="f">Cụm nhà trọ *<select name="clusterId" required>
+      ${state.clusters.map(c=>`<option value="${c.id}" ${r?.clusterId===c.id?'selected':''}>${c.name} (${CLUSTER_TYPES[c.type].label})</option>`).join('')}</select></label>
+    <label class="f">Mã / số phòng *<input name="code" required value="${esc(r?.code||'')}" placeholder="VD: A1, 201, 302"></label>
+    <label class="f">Dãy / Tầng / Mã căn phụ<input name="sub" value="${esc(r?.sub||'')}" placeholder="VD: Dãy A, Tầng 2"></label>
+    <label class="f">Diện tích (m²)<input name="area" type="number" value="${r?.area||18}"></label>
+    <label class="f">Giá thuê / tháng (₫)<input name="rent" type="number" required value="${r?.rent||3500000}"></label>
+    <label class="f">Tiền cọc mặc định (₫)<input name="deposit" type="number" value="${r?.deposit||3500000}"></label>
+    <label class="f">Trạng thái<select name="status">${Object.entries(ROOM_STATUS).map(([v,o])=>`<option value="${v}" ${r?.status===v?'selected':''}>${o.label}</option>`).join('')}</select></label>
+    <label class="f">Mã KH điện<input name="codeElec" value="${esc(r?.codeElec||'')}" placeholder="VD: DTE-A1"></label>
+    <label class="f">Mã KH nước <span style="font-weight:400;color:var(--muted);font-size:11px">(chung cư để trống)</span><input name="codeWater" value="${esc(r?.codeWater||'')}" placeholder="VD: DTW-A1"></label>
+    <label class="f">Mã KH Wifi<input name="codeWifi" value="${esc(r?.codeWifi||'')}" placeholder="VD: DTF-A1"></label>
+    <div class="full" style="font-size:11.5px;color:var(--muted);margin:-6px 0 4px">Chung cư Green View chỉ dùng mã khách hàng điện và wifi; nước sinh hoạt dùng chung, không cấp mã riêng.</div>
+    <div class="full"><label class="f">Tiện nghi chọn sẵn</label><div style="display:flex;flex-wrap:wrap;gap:10px">
+      ${AMEN.map(a=>`<label style="font-size:12.5px"><input type="checkbox" name="amen" value="${a}" ${amenChecked(a)?'checked':''}> ${a}</label>`).join('')}</div></div>
+    <label class="f full">Tiện nghi / ghi chú bổ sung khác<input name="amenOther" value="${esc(r?.amenOther||'')}" placeholder="VD: Tủ lạnh mini, thảm trải, kệ bếp, bình nóng lạnh riêng…"></label>
+    <label class="f full">Ghi chú<textarea name="note" rows="2">${esc(r?.note||'')}</textarea></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu phòng</button></div>
+  </form>`);
+}
+function saveRoom(f){
+  const d=formData(f); const amens=[...f.querySelectorAll('input[name=amen]:checked')].map(x=>x.value);
+  if(d.id){ const r=rmById(d.id); Object.assign(r,{clusterId:d.clusterId,code:d.code,sub:d.sub,area:num(d.area),rent:num(d.rent),deposit:num(d.deposit),status:d.status,codeElec:d.codeElec||'',codeWater:d.codeWater||'',codeWifi:d.codeWifi||'',amenities:amens,amenOther:d.amenOther||'',note:d.note}); audit('Cập nhật','Phòng',d.id,r.code); }
+  else { const r={id:uid(),clusterId:d.clusterId,code:d.code,sub:d.sub,area:num(d.area),rent:num(d.rent),deposit:num(d.deposit),status:d.status||'trong',codeElec:d.codeElec||'',codeWater:d.codeWater||'',codeWifi:d.codeWifi||'',amenities:amens,amenOther:d.amenOther||'',note:d.note}; state.rooms.push(r); audit('Thêm mới','Phòng',r.id,r.code); }
+  save(); closeModal(); render(); toast('Đã lưu phòng','ok');
+}
+function deleteRoom(id){
+  const r=rmById(id);
+  if(r.status==='dang_thue') return toast('Phòng đang có khách, không thể xoá','err');
+  state.rooms=state.rooms.filter(x=>x.id!==id); audit('Xoá','Phòng',id,r.code); save(); render();
+}
+
+/* ---------- nhận / trả phòng ---------- */
+function openCheckIn(roomId, presetId){
+  const r=rmById(roomId);
+  const candidates=state.tenants.filter(t=>t.status!=='dang_o');
+  openModal(`<h3>Nhận phòng — ${roomLabel(r)}</h3>
+  <form data-form="checkIn" class="form-grid">
+    <input type="hidden" name="roomId" value="${r.id}">
+    <label class="f full">Chọn khách có sẵn (khách mới / giữ chỗ / tái thuê)<select name="tenantId">
+      <option value="">— Tạo khách mới bên dưới —</option>
+      ${candidates.map(t=>`<option value="${t.id}" ${presetId===t.id?'selected':''}>${esc(t.name)} · ${esc(t.phone)}${t.status==='dang_cho'?' (đang giữ chỗ, cọc '+money(t.deposit||0)+')':''}</option>`).join('')}</select></label>
+    <label class="f">Họ tên khách<input name="name"></label>
+    <label class="f">Số điện thoại<input name="phone"></label>
+    <label class="f">Số CCCD/CMND<input name="cccd"></label>
+    <label class="f">Quê quán<input name="hometown"></label>
+    <label class="f">Ngày bắt đầu<input type="date" name="start" value="${todayISO()}"></label>
+    <label class="f">Ngày hết hạn hợp đồng<input type="date" name="endDate" value="${plusMonths(todayISO(),12)}"></label>
+    <label class="f">Tiền cọc (₫)<input type="number" name="deposit" value="${r.deposit}"></label>
+    <label class="f">Hạn đóng tiền hằng tháng (ngày)<input type="number" name="dueDay" min="1" max="31" value="${state.settings.dueDay}"></label>
+    <label class="f">Miễn phạt chậm (số ngày)<input type="number" name="lateFreeDays" min="0" value="${state.settings.lateFreeDays}"></label>
+    <label class="f">Phạt chậm trả (%/tháng)<input type="number" step="0.1" name="lateRate" value="${state.settings.lateRate*100}"></label>
+    <label class="f">Người giới thiệu<input name="referrerName" placeholder="Tên người / nguồn giới thiệu khách"></label>
+    <label class="f">Tiền hoa hồng (₫)<input type="number" name="commission" value="0"></label>
+    <label class="f">Khách trả tiền<select name="paySchedule"><option value="dau_thang">Đầu tháng</option><option value="cuoi_thang">Cuối tháng</option></select></label>
+    <label class="f full">Ghi chú hợp đồng<textarea name="note" rows="2"></textarea></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn green">Nhận phòng</button></div>
+  </form>`);
+}
+function saveCheckIn(f){
+  const d=formData(f); const r=rmById(d.roomId);
+  let tn = d.tenantId ? tnById(d.tenantId) : null;
+  if(!tn && !d.name.trim()){ toast('Chọn khách có sẵn hoặc nhập họ tên khách mới','err'); return; }
+  const wasPending = tn && tn.status==='dang_cho';
+  if(!tn){
+    tn={id:uid(),name:d.name,phone:d.phone,cccd:d.cccd,hometown:d.hometown||'',dob:'',email:'',job:'',emName:'',emPhone:'',
+      status:'dang_o',roomId:r.id,deposit:num(d.deposit),history:[],paySchedule:d.paySchedule||'dau_thang',
+      referrerName:d.referrerName||'',commission:num(d.commission),commissionPaidAmount:0,
+      commissionPaid:false,commissionPaidAt:null};
+    state.tenants.push(tn);
+  }
+  tn.status='dang_o'; tn.roomId=r.id; tn.deposit=num(d.deposit)||tn.deposit||0;
+  tn.paySchedule=d.paySchedule||tn.paySchedule||'dau_thang';
+  tn.referrerName=d.referrerName||tn.referrerName||'';
+  tn.commission=num(d.commission)||tn.commission||0;
+  if(tn.commissionPaidAmount===undefined) tn.commissionPaidAmount=0;
+  tn.history.push({roomId:r.id,clusterId:r.clusterId,from:d.start,to:'',reason:wasPending?'Ký hợp đồng từ khách giữ chỗ':'Nhận phòng qua ứng dụng'});
+  r.status='dang_thue';
+  state.contracts.push({id:uid(),tenantId:tn.id,roomId:r.id,clusterId:r.clusterId,start:d.start,
+    end:d.endDate||plusMonths(d.start,12),rent:r.rent,deposit:num(d.deposit)||tn.deposit||0,
+    dueDay:num(d.dueDay)||state.settings.dueDay,
+    lateFreeDays:num(d.lateFreeDays)||state.settings.lateFreeDays,
+    lateRate:(num(d.lateRate)||state.settings.lateRate*100)/100,
+    paySchedule:tn.paySchedule,
+    referrerName:tn.referrerName, commission:tn.commission,
+    status:'con_hieu_luc',note:d.note||`Hợp đồng đến hạn ${fmtDate(d.endDate||plusMonths(d.start,12))}`});
+  // tiền cọc (bỏ qua nếu khách giữ chỗ đã nộp cọc trước)
+  if(num(d.deposit)>0 && !wasPending) state.paymentsIn.push({id:uid(),invoiceId:null,tenantId:tn.id,roomId:r.id,clusterId:r.clusterId,
+    category:'tien_coc',amount:num(d.deposit),date:d.start,method:'Tiền mặt',payer:tn.name,by:SESSION.name,note:'Tiền cọc khi nhận phòng'});
+  // cộng luôn tiền nhà tháng đầu khi nhận phòng
+  if(r.rent>0) state.paymentsIn.push({id:uid(),invoiceId:null,tenantId:tn.id,roomId:r.id,clusterId:r.clusterId,
+    category:'tien_phong',amount:r.rent,date:d.start,method:'Tiền mặt',payer:tn.name,by:SESSION.name,
+    note:`Tiền nhà tháng đầu khi nhận phòng ${roomLabel(r)}`});
+  audit('Nhận phòng','Phòng',r.id,`${tn.name} · ${roomLabel(r)} · thu cọc ${money(num(d.deposit))} + tháng đầu ${money(r.rent)}`);
+  save(); closeModal(); render(); toast('Đã nhận phòng, ghi cọc + tiền nhà tháng đầu','ok');
+}
+function openCheckOut(roomId){
+  const r=rmById(roomId); const tn=state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
+  const debt=sum(state.invoices.filter(i=>i.roomId===roomId),i=>invoiceRemain(i));
+  if(!tn) return toast('Phòng chưa có khách đang ở','err');
+  const deposit=tn.deposit||0; const fullRefund=Math.max(0,deposit-debt);
+  openModal(`<h3>Trả phòng — ${roomLabel(r)}</h3>
+  <p>Khách: <b>${esc(tn.name)}</b> · Cọc đã nộp: <b>${money(deposit)}</b><br>
+  Công nợ hoá đơn còn lại: <b style="color:var(--red)">${money(debt)}</b> (trừ thẳng vào tiền cọc khi hoàn)</p>
+  <form data-form="checkOut" class="form-grid">
+    <input type="hidden" name="roomId" value="${r.id}"><input type="hidden" name="tenantId" value="${tn.id}">
+    <label class="f">Cách hoàn cọc<select name="refundMode">
+      <option value="full">Trả hết cọc (sau khi trừ công nợ)</option>
+      <option value="partial">Trả một phần cọc (theo tỷ lệ %)</option>
+      <option value="none">Không hoàn cọc (khách ký xác nhận)</option></select></label>
+    <label class="f">Tỷ lệ hoàn cọc (%)<input name="refundPct" type="number" min="0" max="100" value="50"></label>
+    <label class="f">Hoàn cọc thực tế (₫)<input name="refund" type="number" value="${fullRefund}"></label>
+    <label class="f">Lý do chuyển đi<input name="reason" placeholder="VD: Chuyển nơi ở gần công ty"></label>
+    <label class="f">Ngày trả<input type="date" name="outDate" value="${todayISO()}"></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn orange">Xác nhận trả phòng</button></div>
+  </form>`);
+}
+function saveCheckOut(f){
+  const d=formData(f); const r=rmById(d.roomId); const tn=tnById(d.tenantId);
+  const debt=sum(state.invoices.filter(i=>i.roomId===r.id),i=>invoiceRemain(i));
+  const deposit=tn.deposit||0;
+  let refund=0, modeTxt='Không hoàn cọc';
+  if(d.refundMode==='full'){ refund=num(d.refund)>0?num(d.refund):Math.max(0,deposit-debt); modeTxt='Hoàn hết cọc'; }
+  else if(d.refundMode==='partial'){ const pct=num(d.refundPct)||0; refund=Math.max(0,Math.round(deposit*pct/100)-debt); modeTxt=`Hoàn ${pct}% cọc`; }
+  const hist=tn.history.find(h=>h.roomId===r.id&&!h.to); if(hist) hist.to=d.outDate; hist && (hist.reason=d.reason||hist.reason);
+  tn.history.push({roomId:r.id,clusterId:r.clusterId,from:d.outDate,to:d.outDate,reason:d.reason||'Trả phòng'});
+  tn.status='da_chuyen_di'; tn.roomId=null;
+  state.contracts.filter(c=>c.tenantId===tn.id&&c.status==='con_hieu_luc').forEach(c=>c.status='da_ket_thuc');
+  if(refund>0) state.paymentsOut.push({id:uid(),clusterId:r.clusterId,roomId:r.id,category:'hoan_coc',tenantId:tn.id,
+    payee:tn.name,amount:refund,date:d.outDate,note:`${modeTxt} khi trả phòng (${roomLabel(r)}) · trừ công nợ ${money(debt)}`,by:SESSION.name});
+  else if(deposit>0) state.paymentsOut.push({id:uid(),clusterId:r.clusterId,roomId:r.id,category:'hoan_coc',tenantId:tn.id,
+    payee:tn.name,amount:0,date:d.outDate,note:`Không hoàn cọc (${modeTxt}); cọc ${money(deposit)} được trừ/bù vào công nợ ${money(debt)} (${roomLabel(r)})`,by:SESSION.name});
+  r.status='trong';
+  audit('Trả phòng','Phòng',r.id,`${tn.name} rời ${roomLabel(r)} · ${modeTxt} ${money(refund)}`);
+  save(); closeModal(); render(); toast(`Đã trả phòng${refund>0?`, hoàn cọc ${money(refund)}`:''}`,'ok');
+}
+function restoreTenant(id){
+  const tn=tnById(id); if(!tn) return;
+  const last=[...(tn.history||[])].reverse().find(h=>h.to); if(!last) return toast('Không tìm thấy lịch sử trả phòng','err');
+  const r=rmById(last.roomId);
+  if(!r) return toast('Phòng trong lịch sử không còn trong hệ thống','err');
+  if(r.status!=='trong' && r.status!=='giu_chu') return toast(`Phòng ${roomLabel(r)} đang bận, không thể khôi phục`,'err');
+  if(!confirm(`Khôi phục khách ${tn.name} trở lại phòng ${roomLabel(r)}?`)) return;
+  last.to=''; last.reason=last.reason&&last.reason!=='Trả phòng'?last.reason:'Vào ở lại sau khi khôi phục';
+  tn.status='dang_o'; tn.roomId=r.id; r.status='dang_thue';
+  const ct=state.contracts.find(c=>c.tenantId===tn.id&&c.roomId===r.id);
+  if(ct) ct.status='con_hieu_luc';
+  audit('Khôi phục khách','Khách',id,`Về lại ${roomLabel(r)}`);
+  save(); render(); toast('Đã khôi phục khách về phòng','ok');
+}
+
+/* ---------- khách ---------- */
+function openTenantForm(id){
+  const t = id ? tnById(id) : null;
+  openModal(`<h3>${t?'Sửa khách':'Thêm khách mới / giữ chỗ'}</h3>
+  <form data-form="saveTenant" class="form-grid">
+    <input type="hidden" name="id" value="${t?.id||''}">
+    <label class="f">Họ tên *<input name="name" required value="${esc(t?.name||'')}"></label>
+    <label class="f">Số điện thoại *<input name="phone" required value="${esc(t?.phone||'')}"></label>
+    <label class="f">Ngày sinh<input type="date" name="dob" value="${t?.dob||''}"></label>
+    <label class="f">Email<input name="email" value="${esc(t?.email||'')}"></label>
+    <label class="f">Quê quán<input name="hometown" value="${esc(t?.hometown||'')}"></label>
+    <label class="f">Nghề nghiệp<input name="job" value="${esc(t?.job||'')}"></label>
+    <label class="f">Số CCCD/CMND<input name="cccd" value="${esc(t?.cccd||'')}"></label>
+    <label class="f">Liên hệ khẩn (tên · SĐT)<input name="em" value="${esc((t?.emName||'')+(t?.emPhone?' · '+t.emPhone:''))}"></label>
+    <label class="f">Trạng thái<select name="status">${Object.entries(TENANT_STATUS).map(([v,o])=>`<option value="${v}" ${t?.status===v?'selected':''}>${o.label}</option>`).join('')}</select></label>
+    <label class="f">Tiền cọc / giữ chỗ (₫)<input name="deposit" type="number" value="${t?.deposit||0}"></label>
+    <label class="f">Khách trả tiền<select name="paySchedule">
+      <option value="dau_thang" ${t?.paySchedule!=='cuoi_thang'?'selected':''}>Đầu tháng</option>
+      <option value="cuoi_thang" ${t?.paySchedule==='cuoi_thang'?'selected':''}>Cuối tháng</option></select></label>
+    <label class="f">Phòng giữ / đang ở<select name="roomId">
+      <option value="">— Chưa gắn phòng —</option>
+      ${state.rooms.map(r=>`<option value="${r.id}" ${t?.roomId===r.id?'selected':''}>${roomLabel(r)} [${ROOM_STATUS[r.status].label}]</option>`).join('')}</select></label>
+    <label class="f">Người giới thiệu<input name="referrerName" value="${esc(t?.referrerName||'')}" placeholder="Tên người / nguồn giới thiệu"></label>
+    <label class="f">Tiền hoa hồng giới thiệu (₫)<input name="commission" type="number" value="${t?.commission||0}"></label>
+    <label class="f full">Ghi chú<textarea name="note" rows="2">${esc(t?.note||'')}</textarea></label>
+    <div class="full" style="font-size:11.5px;color:var(--muted)">Khách chọn trạng thái “Đang chờ giữ chỗ” sẽ ghi nhận tiền cọc giữ chỗ trước khi ký hợp đồng; bấm “Ký HĐ / Nhận phòng” ở danh sách khách để chuyển thành khách đang ở.</div>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu khách</button></div>
+  </form>`);
+}
+function saveTenant(f){
+  const d=formData(f);
+  const emParts=(d.em||'').split('·').map(s=>s.trim());
+  if(d.id){
+    const t=tnById(d.id);
+    Object.assign(t,{name:d.name,phone:d.phone,dob:d.dob,email:d.email,hometown:d.hometown,job:d.job,cccd:d.cccd,
+      emName:emParts[0]||'',emPhone:emParts[1]||'',status:d.status,roomId:d.roomId||null,
+      deposit:num(d.deposit),paySchedule:d.paySchedule||t.paySchedule||'dau_thang',
+      referrerName:d.referrerName||'',commission:num(d.commission)||0,note:d.note||''});
+    audit('Cập nhật','Khách',d.id,t.name);
+  }else{
+    const t={id:uid(),note:d.note||'',name:d.name,phone:d.phone,dob:d.dob,email:d.email,hometown:d.hometown,job:d.job,cccd:d.cccd,
+      emName:emParts[0]||'',emPhone:emParts[1]||'',status:d.status||'dang_cho',roomId:d.roomId||null,
+      deposit:num(d.deposit),paySchedule:d.paySchedule||'dau_thang',
+      referrerName:d.referrerName||'',commission:num(d.commission),commissionPaidAmount:0,commissionPaid:false,commissionPaidAt:null,history:[]};
+    state.tenants.push(t);
+    if(t.status==='dang_cho' && t.deposit>0) state.paymentsIn.push({id:uid(),invoiceId:null,tenantId:t.id,roomId:t.roomId,
+      clusterId:t.roomId?rmById(t.roomId)?.clusterId:null,category:'tien_coc',amount:t.deposit,date:todayISO(),
+      method:'Tiền mặt',payer:t.name,by:SESSION.name,note:'Đặt cọc giữ chỗ, chưa ký hợp đồng'});
+    audit('Thêm mới','Khách',t.id,`${t.name} · ${TENANT_STATUS[t.status].label} · cọc ${money(t.deposit)}`);
+  }
+  save(); closeModal(); render(); toast('Đã lưu hồ sơ khách','ok');
+}
+function deleteTenant(id){
+  const t=tnById(id); if(!t) return;
+  if(t.status==='dang_o' && t.roomId) return toast('Đang có khách ở phòng, không thể xoá. Hãy trả phòng trước','err');
+  if(!confirm(`Xoá hồ sơ khách ${t.name}? Lịch sử lưu trữ và phiếu thu liên quan sẽ giữ lại trên sổ.`)) return;
+  state.tenants=state.tenants.filter(x=>x.id!==id);
+  state.contracts.filter(c=>c.tenantId===id).forEach(c=>c.status='da_huy');
+  audit('Xoá khách','Khách',id,t.name);
+  save(); render(); toast('Đã xoá hồ sơ khách');
+}
+function openCheckInForTenant(tenantId){
+  const t=tnById(tenantId); if(!t) return;
+  const options=state.rooms.filter(r=>r.status==='trong'||r.status==='giu_chu');
+  openModal(`<h3>Ký hợp đồng — ${esc(t.name)}</h3>
+  <p>Khách đang <b>${TENANT_STATUS[t.status].label}</b>${t.deposit?` · đã đặt cọc <b>${money(t.deposit)}</b>`:''}. Chọn phòng để nhận phòng:</p>
+  <form data-form="chooseRoomCheckin" class="form-grid">
+    <input type="hidden" name="tenantId" value="${t.id}">
+    <label class="f full">Phòng<select name="roomId" required>
+      <option value="">— Chọn phòng trống / giữ chỗ —</option>
+      ${options.map(r=>`<option value="${r.id}">${roomLabel(r)} · ${money(r.rent)}/tháng · ${ROOM_STATUS[r.status].label}</option>`).join('')}</select></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn green">Chọn phòng & mở phiếu nhận</button></div>
+  </form>`);
+}
+function chooseRoomCheckin(f){
+  const d=formData(f); closeModal(); openCheckIn(d.roomId, d.tenantId);
+}
+function viewTenant(id){
+  const t=tnById(id); if(!t) return;
+  const r=t.roomId?rmById(t.roomId):null; const c=r?clById(r.clusterId):null;
+  const invs=state.invoices.filter(i=>i.tenantId===id);
+  const ct=state.contracts.find(c=>c.tenantId===id&&c.status==='con_hieu_luc');
+  const schedTxt = t.paySchedule==='cuoi_thang'?'Cuối tháng':'Đầu tháng';
+  const commPaid=t.commissionPaidAmount||0; const commRemain=Math.max(0,(t.commission||0)-commPaid);
+  const commStatus = !t.commission? '—' : commPaid<=0 ? '<span class="tag qua_han">Chưa chi</span>'
+    : commPaid>=t.commission ? '<span class="tag da_thanh_toan">Đã chi đủ</span>'
+    : `<span class="tag mot_phan">Đã chi một phần ${money(commPaid)} / ${money(t.commission)}</span>`;
+  const comms=state.paymentsOut.filter(p=>p.category==='hoa_hong'&&p.tenantId===id);
+  const canEdit=['chu_tro','quan_ly'].includes(SESSION.role);
+  openModal(`<h3>👤 ${esc(t.name)}</h3>
+  <dl class="kv">
+    <dt>Số điện thoại</dt><dd>${esc(t.phone||'—')}</dd>
+    <dt>CCCD</dt><dd>${esc(t.cccd||'—')}</dd>
+    <dt>Ngày sinh</dt><dd>${fmtDate(t.dob)}</dd>
+    <dt>Quê quán</dt><dd>${esc(t.hometown||'—')}</dd>
+    <dt>Nghề nghiệp</dt><dd>${esc(t.job||'—')}</dd>
+    <dt>Liên hệ khẩn</dt><dd>${esc((t.emName||'—')+(t.emPhone?' · '+t.emPhone:''))}</dd>
+    <dt>Phòng hiện tại</dt><dd>${r?`${roomLabel(r)} — ${esc(c?.name||'')}`:'Đã rời khỏi phòng'}</dd>
+    <dt>Tiền cọc</dt><dd>${money(t.deposit||0)}</dd>
+    <dt>Khách trả tiền</dt><dd><span class="tag mot_phan">${schedTxt}</span> mỗi tháng</dd>
+    <dt>Người giới thiệu</dt><dd>${esc(t.referrerName||'—')}</dd>
+    <dt>Hoa hồng giới thiệu</dt><dd>${t.commission?money(t.commission)+' · ':''}${commStatus}</dd>
+    <dt>Hợp đồng</dt><dd>${ct?`Từ ${fmtDate(ct.start)} → hết hạn <b>${fmtDate(ct.end)}</b>`:'—'}</dd>
+    <dt>Trạng thái</dt><dd><span class="tag ${TENANT_STATUS[t.status].cls}">${TENANT_STATUS[t.status].label}</span></dd>
+  </dl>
+  <h3 style="font-size:14px;margin-top:16px">Hoá đơn của khách (${invs.length})</h3>
+  <div class="table-scroll"><table class="tbl"><thead><tr><th>Mã</th><th>Kỳ</th><th style="text-align:right">Tổng</th><th style="text-align:right">Còn nợ</th><th>Trạng thái</th></tr></thead>
+  <tbody>${invs.map(i=>`<tr><td>${i.code}</td><td>${periodLabel(i.period)}</td><td style="text-align:right">${money(i.total)}</td><td style="text-align:right">${money(invoiceRemain(i))}</td><td><span class="tag ${INVOICE_STATUS[invoiceStatus(i)].cls}">${INVOICE_STATUS[invoiceStatus(i)].label}</span></td></tr>`).join('')}</tbody></table></div>
+  <h3 style="font-size:14px;margin-top:16px">Lịch sử lưu trú</h3>
+  <table class="tbl"><thead><tr><th>Phòng</th><th>Từ</th><th>Đến</th><th>Lý do</th></tr></thead><tbody>
+  ${t.history.map(h=>{const hr=rmById(h.roomId);return `<tr><td>${hr?roomLabel(hr):h.roomId}</td><td>${fmtDate(h.from)}</td><td>${fmtDate(h.to)||'Đang ở'}</td><td>${esc(h.reason||'')}</td></tr>`}).join('')}</tbody></table>
+  ${comms.length?`<h3 style="font-size:14px;margin-top:16px">Các lần chi hoa hồng (${comms.length})</h3>
+  <div class="table-scroll"><table class="tbl"><thead><tr><th>Ngày</th><th>Người nhận</th><th style="text-align:right">Số tiền</th><th>Ghi chú</th><th></th></tr></thead>
+  <tbody>${comms.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(p.payee||'—')}</td><td style="text-align:right">${money(p.amount)}</td><td>${esc(p.note||'')}</td><td>${['chu_tro','ke_toan'].includes(SESSION.role)?`<button class="btn red sm" data-action="revokeCommissionPayment" data-id="${p.id}">Thu hồi</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <div class="modal-foot">
+    ${t.commission>0 && commRemain>0 ? `<button class="btn green" data-action="openPayCommission" data-id="${t.id}">Chi hoa hồng (còn ${money(commRemain)})</button>`:''}
+    ${t.status==='da_chuyen_di' && canEdit?`<button class="btn blue" data-action="restoreTenant" data-id="${t.id}">↺ Khôi phục về phòng</button>`:''}
+    ${canEdit && t.status!=='dang_o'?`<button class="btn red" data-action="deleteTenant" data-id="${t.id}">Xoá khách</button>`:''}
+    <button class="btn gray" data-action="closeModal">Đóng</button></div>`, true);
+}
+</script>
+<script>/* ================= HÀNH ĐỘNG PHẦN B: Điện nước · Hoá đơn · Thu chi · Báo cáo · Cài đặt ================= */
+
+/* ---------- điện nước ---------- */
+function openReadingForm(roomId, type){
+  const r=rmById(roomId); const cur=curPeriod();
+  const old=state.readings.find(x=>x.roomId===roomId&&x.type===type&&x.period===cur);
+  const unit = type==='dien'? state.settings.elecPrice : state.settings.waterPrice;
+  openModal(`<h3>Ghi chỉ số ${type==='dien'?'ĐIỆN':'NƯỚC'} — ${roomLabel(r)}</h3>
+  <form data-form="saveReading" class="form-grid">
+    <input type="hidden" name="roomId" value="${r.id}"><input type="hidden" name="type" value="${type}">
+    <label class="f">Kỳ ghi chỉ số<input name="period" value="${cur}" placeholder="YYYY-MM"></label>
+    <label class="f">Đơn giá (₫/${type==='dien'?'kWh':'m³'})<input name="unitPrice" type="number" value="${unit}"></label>
+    <label class="f">Chỉ số cũ<input name="old" type="number" required value="${old?.nw ?? ''}"></label>
+    <label class="f">Chỉ số mới<input name="nw" type="number" required></label>
+    <label class="f full">Ngày ghi<input type="date" name="date" value="${todayISO()}"></label>
+    <label class="f full">Ghi chú<textarea name="note" rows="2"></textarea></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu chỉ số</button></div>
+  </form>`);
+}
+function saveReading(f){
+  const d=formData(f); const old=num(d.old), nw=num(d.nw);
+  const usage=Math.max(0,nw-old), price=num(d.unitPrice), amount=usage*price;
+  const exist=state.readings.find(x=>x.roomId===d.roomId&&x.type===d.type&&x.period===d.period);
+  if(exist){ Object.assign(exist,{old,nw,usage,unitPrice:price,amount,date:d.date,note:d.note,by:SESSION.name}); audit('Cập nhật chỉ số','Điện nước',exist.id,d.period); }
+  else { state.readings.push({id:uid(),roomId:d.roomId,clusterId:rmById(d.roomId).clusterId,type:d.type,period:d.period,
+    old,nw,usage,unitPrice:price,amount,date:d.date,note:d.note,by:SESSION.name}); audit('Ghi chỉ số','Điện nước','',`${d.type} kỳ ${d.period}`); }
+  save(); closeModal(); render(); toast('Đã lưu chỉ số','ok');
+}
+
+/* ---------- hoá đơn ---------- */
+function openGenInvoice(){
+  openModal(`<h3>Tạo hoá đơn theo kỳ</h3>
+  <p style="font-size:13px;color:var(--muted)">Hệ thống tạo hoá đơn cho mọi phòng đang thuê: tiền thuê + điện + nước + phí giữ xe/rác theo đơn giá cài đặt. Hoá đơn trùng kỳ sẽ được bỏ qua.</p>
+  <form data-form="genInvoice" class="form-grid">
+    <label class="f">Kỳ (YYYY-MM) *<input name="period" required value="${curPeriod()}"></label>
+    <label class="f">Ngày đến hạn<input name="due" value="${curPeriod()}-${String(state.settings.dueDay).padStart(2,'0')}"></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Tạo hoá đơn</button></div>
+  </form>`);
+}
+function genInvoice(f){
+  const d=formData(f); let created=0, skipped=0;
+  state.rooms.filter(r=>r.status==='dang_thue').forEach(r=>{
+    if(state.invoices.some(i=>i.roomId===r.id&&i.period===d.period)){ skipped++; return; }
+    const e=state.readings.find(x=>x.roomId===r.id&&x.period===d.period&&x.type==='dien');
+    const w=state.readings.find(x=>x.roomId===r.id&&x.period===d.period&&x.type==='nuoc');
+    const s=state.settings;
+    const items=[{name:'Tiền thuê phòng',qty:1,price:r.rent,amount:r.rent}];
+    if(e) items.push({name:'Tiền điện',qty:e.usage,price:e.unitPrice,amount:e.amount});
+    if(w) items.push({name:'Tiền nước',qty:w.usage,price:w.unitPrice,amount:w.amount});
+    if(s.extra.parking) items.push({name:'Phí giữ xe',qty:1,price:s.parkingFee,amount:s.parkingFee});
+    if(s.extra.garbage) items.push({name:'Phí rác vệ sinh',qty:1,price:s.garbageFee,amount:s.garbageFee});
+    if(s.extra.wifi) items.push({name:'Phí Wifi',qty:1,price:s.wifiFee,amount:s.wifiFee});
+    const total=sum(items,i=>i.amount);
+    const tn=state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
+    const ct=state.contracts.find(c=>c.roomId===r.id&&c.status==='con_hieu_luc')
+      || state.contracts.find(c=>c.tenantId===tn?.id&&c.status==='con_hieu_luc');
+    let due;
+    if(ct?.paySchedule==='cuoi_thang'){
+      const [yy,mm]=d.period.split('-').map(Number);
+      const lastDay=new Date(yy,mm,0).getDate();
+      due=`${d.period}-${String(lastDay).padStart(2,'0')}`;
+    }else{
+      const day=ct?.dueDay||s.dueDay;
+      due=`${d.period}-${String(day).padStart(2,'0')}`;
+    }
+    state.invoices.push({id:uid(),code:`HD-${d.period.slice(2).replace('-','')}-${String(state.invoices.length+1).padStart(3,'0')}`,
+      clusterId:r.clusterId,roomId:r.id,tenantId:tn?.id||null,period:d.period,items,total,paid:0,due,
+      createdAt:todayISO(),note:ct?.paySchedule==='cuoi_thang'?'Khách trả cuối tháng theo hợp đồng':'',cancelled:false});
+    created++;
+  });
+  audit('Tạo hàng loạt','Hoá đơn','',`Kỳ ${d.period}: ${created} hoá đơn`);
+  save(); closeModal(); render(); toast(`Đã tạo ${created} hoá đơn${skipped?`, bỏ qua ${skipped} hoá đơn trùng`:''}`,'ok');
+}
+function openInvoiceDetail(id){
+  const inv=state.invoices.find(i=>i.id===id); if(!inv) return;
+  const r=rmById(inv.roomId), tn=tnById(inv.tenantId);
+  const st=INVOICE_STATUS[invoiceStatus(inv)];
+  const ct=state.contracts.find(c=>c.roomId===inv.roomId&&c.status==='con_hieu_luc');
+  const e=state.readings.find(x=>x.roomId===inv.roomId&&x.period===inv.period&&x.type==='dien');
+  const w=state.readings.find(x=>x.roomId===inv.roomId&&x.period===inv.period&&x.type==='nuoc');
+  const codes=roomCodeItems(r);
+  const ruleTxt = ct
+    ? `Quy tắc theo hợp đồng: hạn đóng ngày ${ct.dueDay||state.settings.dueDay} hằng tháng · miễn phạt ${ct.lateFreeDays??state.settings.lateFreeDays} ngày · phạt ${((ct.lateRate??state.settings.lateRate)*100).toFixed(1)}%/tháng`
+    : 'Chưa gắn hợp đồng còn hiệu lực cho phòng này.';
+  const readingRow=(x,unit,type)=>x?`<tr><td>${type}</td><td style="text-align:center">${x.old} → ${x.nw}</td><td style="text-align:center">${x.usage} ${unit}</td><td style="text-align:right">${money(x.amount)}</td></tr>`:'';
+  openModal(`<h3>Hoá đơn ${inv.code} · ${periodLabel(inv.period)}</h3>
+  <p>Phòng: <b>${roomLabel(r)}</b> · Khách: <b>${esc(tn?.name||'—')}</b> · Hạn: ${fmtDate(inv.due)}
+  <br>Trạng thái: <span class="tag ${st.cls}">${st.label}</span>
+  <br><span style="color:var(--muted);font-size:12.5px">${ruleTxt}</span></p>
+  <table class="tbl"><thead><tr><th>Khoản mục</th><th style="text-align:center">SL</th><th style="text-align:right">Đơn giá</th><th style="text-align:right">Thành tiền</th></tr></thead>
+  <tbody>${inv.items.map(it=>`<tr><td>${esc(it.name)}</td><td style="text-align:center">${it.qty}</td><td style="text-align:right">${money(it.price)}</td><td style="text-align:right">${money(it.amount)}</td></tr>`).join('')}
+  <tr><td colspan="3" style="text-align:right;font-weight:700">Tổng cộng</td><td style="text-align:right;font-weight:700">${money(inv.total)}</td></tr>
+  <tr><td colspan="3" style="text-align:right">Đã thu</td><td style="text-align:right;color:var(--green)">${money(inv.paid||0)}</td></tr>
+  <tr><td colspan="3" style="text-align:right;font-weight:700">Còn nợ</td><td style="text-align:right;color:var(--red);font-weight:700">${money(invoiceRemain(inv))}</td></tr></tbody></table>
+  ${inv.note?`<p>📝 ${esc(inv.note)}</p>`:''}
+  <h3 style="font-size:13.5px;margin-top:14px">Chỉ số điện nước kỳ ${periodLabel(inv.period)}</h3>
+  <table class="tbl"><thead><tr><th>Chỉ số</th><th style="text-align:center">Cũ → Mới</th><th style="text-align:center">Tiêu thụ</th><th style="text-align:right">Thành tiền</th></tr></thead>
+  <tbody>${readingRow(e,'kWh','Điện')}${readingRow(w,'m³','Nước')}${(!e&&!w)?'<tr><td colspan="4" style="text-align:center;color:var(--muted)">Chưa ghi chỉ số kỳ này.</td></tr>':''}</tbody></table>
+  <h3 style="font-size:13.5px;margin-top:14px">Thông tin khách tự thanh toán</h3>
+  <p style="font-size:13px;margin:6px 0">${codes.map(x=>`${x.ic} <b>${x.n}</b>: ${esc(x.v)}`).join(' · ')||'Chưa khai mã khách hàng'}
+  <br>🏦 ${esc(state.settings.bank||'Chưa nhập thông tin tài khoản nhận tiền')}</p>
+  <div class="modal-foot"><button class="btn ghost" data-action="openEditInvoice" data-id="${inv.id}">✏️ Sửa giá / ghi chú</button>
+    <button class="btn ghost" data-action="printInvoice" data-id="${inv.id}">🖨 In hoá đơn</button>
+    ${invoiceRemain(inv)>0?'<button class="btn green" data-action="openPayInvoice" data-id="'+inv.id+'">Thu tiền</button>':''}
+    ${(inv.paid||0)>0 && ['chu_tro','ke_toan'].includes(SESSION.role)?`<button class="btn orange" data-action="undoInvoicePayments" data-id="${inv.id}">↺ Hoàn các khoản thu</button>`:''}
+    ${SESSION.role==='chu_tro'?`<button class="btn red" data-action="deleteInvoice" data-id="${inv.id}">Xoá hoá đơn</button>`:''}
+    <button class="btn gray" data-action="closeModal">Đóng</button></div>`, true);
+}
+function undoInvoicePayments(id){
+  const inv=state.invoices.find(i=>i.id===id); if(!inv) return;
+  const n=state.paymentsIn.filter(p=>p.invoiceId===id).length;
+  state.paymentsIn=state.paymentsIn.filter(p=>p.invoiceId!==id);
+  inv.paid=0;
+  audit('Hoàn thu','Hoá đơn',id,`Xoá ${n} khoản thu của ${inv.code}`);
+  save(); closeModal(); render(); toast(`Đã hoàn ${n} khoản thu, hoá đơn trở về chưa thanh toán`,'ok');
+}
+function deleteInvoice(id){
+  const inv=state.invoices.find(i=>i.id===id); if(!inv) return;
+  if(!confirm(`Xoá hoá đơn ${inv.code} và các khoản thu gắn kèm?`)) return;
+  state.paymentsIn=state.paymentsIn.filter(p=>p.invoiceId!==id);
+  state.invoices=state.invoices.filter(i=>i.id!==id);
+  audit('Xoá hoá đơn','Hoá đơn',id,inv.code);
+  save(); closeModal(); render(); toast('Đã xoá hoá đơn');
+}
+function openPayInvoice(id){
+  const inv=state.invoices.find(i=>i.id===id); const rem=invoiceRemain(inv);
+  openModal(`<h3>Thu tiền — ${inv.code}</h3>
+  <form data-form="payInvoice" class="form-grid">
+    <input type="hidden" name="id" value="${inv.id}">
+    <label class="f">Số còn nợ<h3 style="margin:2px 0;color:var(--red)">${money(rem)}</h3></label>
+    <label class="f">Số tiền thu *<input name="amount" type="number" required value="${rem}"></label>
+    <label class="f">Ngày thu<input type="date" name="date" value="${todayISO()}"></label>
+    <label class="f">Phương thức<select name="method"><option>Tiền mặt</option><option>Chuyển khoản</option><option>Ví điện tử</option></select></label>
+    <label class="f full">Ghi chú<input name="note"></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn green">Xác nhận thu</button></div>
+  </form>`);
+}
+function payInvoice(f){
+  const d=formData(f); const inv=state.invoices.find(i=>i.id===d.id); const amt=num(d.amount);
+  inv.paid=(inv.paid||0)+amt;
+  const r=rmById(inv.roomId), tn=tnById(inv.tenantId);
+  state.paymentsIn.push({id:uid(),invoiceId:inv.id,tenantId:inv.tenantId,roomId:inv.roomId,clusterId:inv.clusterId,
+    category:'tien_phong',amount:amt,date:d.date,method:d.method,payer:tn?.name||'',by:SESSION.name,note:`Thu theo hoá đơn ${inv.code} ${d.note||''}`});
+  audit('Thu tiền','Hoá đơn',inv.id,`+${money(amt)}`);
+  save(); closeModal(); render(); toast('Đã ghi nhận khoản thu','ok');
+}
+
+/* ---------- sổ thu ---------- */
+function openPayInForm(){
+  const remainInvoices=state.invoices.filter(i=>invoiceRemain(i)>0);
+  const occRooms=state.rooms.filter(r=>r.status==='dang_thue').map(r=>{
+    const tn=state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
+    return {r,tn};
+  });
+  openModal(`<h3>Ghi khoản thu</h3>
+  <form data-form="savePayIn" class="form-grid">
+    <label class="f">Ngày thu<input type="date" name="date" value="${todayISO()}"></label>
+    <label class="f">Loại thu<select name="category">${THU_CATS.map(c=>`<option value="${c.v}">${c.n}</option>`).join('')}</select></label>
+    <label class="f">Cụm<select name="clusterId"><option value="">— Không gắn cụm —</option>${state.clusters.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></label>
+    <label class="f">Phòng thu tiền (điện / nước / phí)<select name="roomId"><option value="">— Không gắn phòng —</option>
+      ${occRooms.map(x=>`<option value="${x.r.id}">${roomLabel(x.r)}${x.tn?' · '+esc(x.tn.name):''}</option>`).join('')}</select></label>
+    <label class="f">Hoá đơn liên quan<select name="invoiceId"><option value="">— Không theo hoá đơn —</option>
+      ${remainInvoices.map(i=>`<option value="${i.id}">${i.code} · ${money(invoiceRemain(i))} còn nợ</option>`).join('')}</select></label>
+    <label class="f">Khách thuê<input name="payer" placeholder="Tên người nộp"></label>
+    <label class="f">Số tiền (₫) *<input name="amount" type="number" required></label>
+    <label class="f">Phương thức<select name="method"><option>Tiền mặt</option><option>Chuyển khoản</option><option>Ví điện tử</option></select></label>
+    <label class="f full">Ghi chú<input name="note" placeholder="VD: Điện kỳ 12/2026 khách tự chuyển theo mã KH"></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu khoản thu</button></div>
+  </form>`);
+}
+function savePayIn(f){
+  const d=formData(f);
+  const inv=d.invoiceId?state.invoices.find(i=>i.id===d.invoiceId):null;
+  const room=d.roomId?rmById(d.roomId):null;
+  const tn=inv?.tenantId?tnById(inv.tenantId):(room?state.tenants.find(t=>t.roomId===room.id&&t.status==='dang_o'):null);
+  state.paymentsIn.push({id:uid(),invoiceId:inv?.id||null,tenantId:tn?.id||inv?.tenantId||null,roomId:room?.id||inv?.roomId||null,
+    clusterId:d.clusterId||room?.clusterId||inv?.clusterId||null,category:d.category,amount:num(d.amount),date:d.date,
+    method:d.method,payer:d.payer||tn?.name||'',by:SESSION.name,note:d.note||''});
+  if(inv) inv.paid=(inv.paid||0)+num(d.amount);
+  audit('Ghi thu','Sổ thu','',`${d.category} ${money(num(d.amount))}`);
+  save(); closeModal(); render(); toast('Đã ghi sổ thu','ok');
+}
+function deletePaymentIn(id){
+  const p=state.paymentsIn.find(x=>x.id===id);
+  if(p.invoiceId){ const inv=state.invoices.find(i=>i.id===p.invoiceId); if(inv) inv.paid=Math.max(0,(inv.paid||0)-p.amount); }
+  state.paymentsIn=state.paymentsIn.filter(x=>x.id!==id); audit('Xoá phiếu thu','Sổ thu',id,'');
+  save(); render(); toast('Đã xoá phiếu thu');
+}
+
+/* ---------- sổ chi ---------- */
+function openPayOutForm(){
+  openModal(`<h3>Ghi khoản chi</h3>
+  <form data-form="savePayOut" class="form-grid">
+    <label class="f">Ngày chi<input type="date" name="date" value="${todayISO()}"></label>
+    <label class="f">Danh mục chi<select name="category">${CHI_CATS.map(c=>`<option value="${c.v}">${c.n}</option>`).join('')}</select></label>
+    <label class="f">Cụm phát sinh<select name="clusterId"><option value="">— Toàn bộ —</option>${state.clusters.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select></label>
+    <label class="f">Người nhận / nhà cung cấp<input name="payee"></label>
+    <label class="f">Số tiền (₫) *<input name="amount" type="number" required></label>
+    <label class="f full">Diễn giải<textarea name="note" rows="2"></textarea></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu khoản chi</button></div>
+  </form>`);
+}
+function savePayOut(f){
+  const d=formData(f);
+  state.paymentsOut.push({id:uid(),clusterId:d.clusterId||null,roomId:null,category:d.category,
+    payee:d.payee,amount:num(d.amount),date:d.date,note:d.note,by:SESSION.name});
+  audit('Ghi chi','Sổ chi','',`${d.category} ${money(num(d.amount))}`);
+  save(); closeModal(); render(); toast('Đã ghi sổ chi','ok');
+}
+function deletePaymentOut(id){
+  state.paymentsOut=state.paymentsOut.filter(x=>x.id!==id); audit('Xoá phiếu chi','Sổ chi',id,'');
+  save(); render(); toast('Đã xoá phiếu chi');
+}
+
+/* ---------- hoa hồng giới thiệu ---------- */
+function openPayCommission(id){
+  const t=tnById(id); if(!t) return;
+  const paid=t.commissionPaidAmount||0; const remain=Math.max(0,(t.commission||0)-paid);
+  openModal(`<h3>Chi hoa hồng giới thiệu</h3>
+  <p>Người giới thiệu: <b>${esc(t.referrerName||'—')}</b> · Khách: <b>${esc(t.name)}</b><br>
+  Tổng hoa hồng: <b>${money(t.commission||0)}</b> · Đã chi: <b style="color:var(--green)">${money(paid)}</b> · Còn lại: <b style="color:var(--red)">${money(remain)}</b><br>
+  <span style="color:var(--muted);font-size:12.5px">Có thể chi một phần; các khoản đã chi có thể sửa hoặc thu hồi ở hồ sơ khách.</span></p>
+  ${remain>0?`<form data-form="payCommission" class="form-grid">
+    <input type="hidden" name="id" value="${t.id}">
+    <label class="f">Số tiền chi lần này (₫)<input name="amount" type="number" value="${remain}"></label>
+    <label class="f">Ngày chi<input type="date" name="date" value="${todayISO()}"></label>
+    <label class="f full">Ghi chú<input name="note" value="Hoa hồng giới thiệu khách ${esc(t.name)}"></label>
+    <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn green">Xác nhận chi</button></div>
+  </form>`:`<p style="color:var(--green)">Đã chi đủ toàn bộ hoa hồng.</p><div class="modal-foot"><button class="btn gray" data-action="closeModal">Đóng</button></div>`}`);
+}
+function savePayCommission(f){
+  const d=formData(f); const t=tnById(d.id); const amt=num(d.amount); if(!t) return;
+  if(amt<=0) return toast('Số tiền chi phải lớn hơn 0','err');
+  const r=t.roomId?rmById(t.roomId):null;
+  state.paymentsOut.push({id:uid(),tenantId:t.id,clusterId:r?.clusterId||null,roomId:t.roomId,category:'hoa_hong',
+    payee:t.referrerName||t.name,amount:amt,date:d.date,note:d.note||`Hoa hồng giới thiệu ${t.name}`,by:SESSION.name});
+  t.commissionPaidAmount=(t.commissionPaidAmount||0)+amt;
+  t.commissionPaid=t.commissionPaidAmount>=t.commission && t.commission>0;
+  t.commissionPaidAt=d.date;
+  audit('Chi hoa hồng','Khách',t.id,`+${money(amt)} (lũy kế ${money(t.commissionPaidAmount)})`);
+  save(); closeModal(); render(); toast(`Đã chi ${money(amt)} · lũy kế ${money(t.commissionPaidAmount)}`,'ok');
+}
+function revokeCommissionPayment(id){
+  const p=state.paymentsOut.find(x=>x.id===id); if(!p) return;
+  if(!confirm(`Thu hồi khoản chi ${money(p.amount)} cho ${p.payee||''}?`)) return;
+  const t=tnById(p.tenantId);
+  state.paymentsOut=state.paymentsOut.filter(x=>x.id!==id);
+  if(t){
+    t.commissionPaidAmount=Math.max(0,(t.commissionPaidAmount||0)-p.amount);
+    t.commissionPaid=t.commissionPaid>0 && t.commissionPaidAmount>=t.commission;
+    if(t.commissionPaidAmount<=0) t.commissionPaidAt=null;
+  }
+  audit('Thu hồi hoa hồng','Khách',p.tenantId||'',`-${money(p.amount)}`);
+  save(); render(); toast('Đã thu hồi khoản chi hoa hồng');
+}
+
+/* ---------- báo cáo xuất CSV ---------- */
+function exportReportCsv(){
+  const fPer=ui.filters.period || curPeriod();
+  const ins=state.paymentsIn.filter(p=>p.date.startsWith(fPer));
+  const outs=state.paymentsOut.filter(p=>p.date.startsWith(fPer));
+  const cnt={trong:0,dang_thue:0,bao_tri:0,giu_chu:0};
+  state.rooms.forEach(r=>{cnt[r.status]=(cnt[r.status]||0)+1;});
+  const newIn=state.contracts.filter(ct=>ct.start.startsWith(fPer));
+  const outsCh=state.tenants.flatMap(t=>(t.history||[]).filter(h=>h.to&&h.to.startsWith(fPer)).map(h=>({t,h})));
+  const rows=[
+    ['Loại','Khoản','Cụm/Phòng','Ngày','Số tiền'],
+    ['Tổng quan','Phòng trống','','',cnt.trong],
+    ['Tổng quan','Đang thuê / Tổng phòng','','',`${cnt.dang_thue}/${state.rooms.length}`],
+    ['Tổng quan','Bảo trì / Giữ chỗ','','',`${cnt.bao_tri}/${cnt.giu_chu}`],
+    ['Tổng quan','Khách mới trong kỳ','','',newIn.length],
+    ['Tổng quan','Trả phòng trong kỳ','','',outsCh.length],
+    ['Thu','Tổng thu','',fPer,sum(ins,p=>p.amount)],
+    ...ins.map(p=>['Thu',(THU_CATS.find(c=>c.v===p.category)||{}).n||p.category,clById(p.clusterId)?.name||'',p.date,p.amount]),
+    ['Chi','Tổng chi','',fPer,sum(outs,p=>p.amount)],
+    ...outs.map(p=>['Chi',(CHI_CATS.find(c=>c.v===p.category)||{}).n||p.category,clById(p.clusterId)?.name||'',p.date,p.amount]),
+    ...CHI_CATS.map(c=>['Chi-theo-danh-muc',c.n,'',fPer,sum(outs.filter(p=>p.category===c.v),p=>p.amount)]),
+    ['Biến động','Khách mới','',fPer,newIn.length],
+    ...newIn.map(ct=>['Khách mới',tnById(ct.tenantId)?.name||'',roomLabel(rmById(ct.roomId)),ct.start,ct.commission]),
+    ['Biến động','Trả phòng','',fPer,outsCh.length],
+    ...outsCh.map(x=>['Trả phòng',x.t.name,rmById(x.h.roomId)?roomLabel(rmById(x.h.roomId)):'',x.h.to,x.h.reason]),
+    ['Kết quả','Lợi nhuận','',fPer,sum(ins,p=>p.amount)-sum(outs,p=>p.amount)],
+    ...state.invoices.filter(isOutstanding).map(i=>['Công nợ',i.code,clById(i.clusterId)?.name||'',i.due,invoiceRemain(i)]),
+    ...state.rooms.map(r=>{const c=clById(r.clusterId);const t=state.tenants.find(x=>x.roomId===r.id&&x.status==='dang_o');const inv=latestInvoice(r.id);
+      return ['Phòng',roomLabel(r),`${c?.name||'—'} · ${CLUSTER_TYPES[c?.type]?.label||'—'} · ${ROOM_STATUS[r.status].label} · Khách:${t?.name||'—'} · Hạn:${inv?fmtDate(inv.due):'—'} · ${inv?INVOICE_STATUS[invoiceStatus(inv)].label:'—'}`,inv?inv.due:'',`Giá ${r.rent} · Hoa hồng ${t&&t.commission>0?t.commission:0}`];})
+  ];
+  exportCSV(`bao-cao-${fPer}.csv`, rows[0], rows.slice(1));
+}
+
+function exportReportPdf(){
+  const fPer=ui.filters.period || curPeriod();
+  const ins=state.paymentsIn.filter(p=>p.date.startsWith(fPer));
+  const outs=state.paymentsOut.filter(p=>p.date.startsWith(fPer));
+  const inc=sum(ins,p=>p.amount), exp=sum(outs,p=>p.amount);
+  const occ=state.rooms.filter(r=>r.status==='dang_thue').length;
+  const debtRows=state.invoices.filter(isOutstanding);
+  const clusterRows=state.clusters.map(c=>{
+    const rooms=clusterRooms(c.id); const oc=rooms.filter(r=>r.status==='dang_thue').length;
+    const ti=sum(ins.filter(p=>p.clusterId===c.id),p=>p.amount);
+    const to=sum(outs.filter(p=>p.clusterId===c.id),p=>p.amount);
+    return {name:c.name,type:CLUSTER_TYPES[c.type]?.label||c.type,total:rooms.length,oc,
+      rate:rooms.length?Math.round(oc/rooms.length*100):0,ti,to,loai:ti-to};
+  });
+  const thuRows=THU_CATS.map(c=>({n:c.n,v:sum(ins.filter(p=>p.category===c.v),p=>p.amount)}));
+  const chiRows=CHI_CATS.map(c=>({n:c.n,count:outs.filter(p=>p.category===c.v).length,v:sum(outs.filter(p=>p.category===c.v),p=>p.amount)}));
+  const cnt={trong:0,dang_thue:0,bao_tri:0,giu_chu:0};
+  state.rooms.forEach(r=>{cnt[r.status]=(cnt[r.status]||0)+1;});
+  const roomPdf=state.rooms.map(r=>{const c=clById(r.clusterId);
+    const t=state.tenants.find(x=>x.roomId===r.id&&x.status==='dang_o');
+    const inv=latestInvoice(r.id);
+    return {cluster:c?.name||'—',code:roomLabel(r),type:CLUSTER_TYPES[c?.type]?.label||'—',status:ROOM_STATUS[r.status].label,
+      rent:r.rent,tenant:t?.name||'—',due:inv?fmtDate(inv.due):'—',st:inv?INVOICE_STATUS[invoiceStatus(inv)].label:'—',
+      comm:(t&&t.commission>0)?`${money(t.commission)} (đã chi ${money(t.commissionPaidAmount||0)})`:'—'};});
+  const newIn=state.contracts.filter(ct=>ct.start.startsWith(fPer));
+  const outsCh=state.tenants.flatMap(t=>(t.history||[]).filter(h=>h.to&&h.to.startsWith(fPer)).map(h=>({t,h})));
+  const kv=(label,v,strong,red)=>`<tr><td${strong?' style="font-weight:700"':''}>${label}</td><td style="text-align:right${strong?';font-weight:700':''}${red?';color:#c92a2a':''}">${money(v)}</td></tr>`;
+  document.getElementById('printRoot').innerHTML=`<div class="pv-box">
+    <div class="pv-head">
+      <div><b>${esc(state.settings.companyName)}</b><br>${esc(state.settings.address)}<br>ĐT: ${esc(state.settings.phone)}</div>
+      <div style="text-align:right"><b>BÁO CÁO TÀI CHÍNH – VẬN HÀNH</b><br>Kỳ: ${periodLabel(fPer)}<br>Ngày in: ${fmtDate(todayISO())}</div>
+    </div>
+    <table class="pv-table"><tbody>
+      ${kv('Tổng thu',inc,true)}${kv('Tổng chi',exp,true)}${kv('Lợi nhuận thuần',inc-exp,true)}
+      <tr><td>Phòng trống</td><td style="text-align:right">${cnt.trong}</td></tr>
+      <tr><td>Phòng đang thuê / tổng phòng</td><td style="text-align:right">${cnt.dang_thue} / ${state.rooms.length}</td></tr>
+      <tr><td>Phòng bảo trì / giữ chỗ</td><td style="text-align:right">${cnt.bao_tri} bảo trì · ${cnt.giu_chu} giữ chỗ</td></tr>
+      <tr><td>Khách mới trong kỳ / trả phòng trong kỳ</td><td style="text-align:right">${newIn.length} mới · ${outsCh.length} trả</td></tr>
+      ${kv('Tổng công nợ còn lại',sum(debtRows,i=>invoiceRemain(i)),true,true)}
+    </tbody></table>
+    <p style="font-weight:700;margin-top:14px">1. Cơ cấu thu</p>
+    <table class="pv-table"><thead><tr><th>Khoản thu</th><th style="text-align:right">Số tiền</th></tr></thead><tbody>
+      ${thuRows.filter(x=>x.v>0).map(x=>`<tr><td>${x.n}</td><td style="text-align:right">${money(x.v)}</td></tr>`).join('')||'<tr><td>Chưa phát sinh khoản thu</td></tr>'}
+      <tr style="font-weight:700"><td>TỔNG THU</td><td style="text-align:right">${money(inc)}</td></tr>
+    </tbody></table>
+    <p style="font-weight:700;margin-top:14px">2. Cơ cấu chi (đầy đủ danh mục)</p>
+    <table class="pv-table"><thead><tr><th>Danh mục chi</th><th style="text-align:center">Số phiếu</th><th style="text-align:right">Số tiền</th></tr></thead><tbody>
+      ${chiRows.map(x=>`<tr><td>${x.n}</td><td style="text-align:center">${x.count}</td><td style="text-align:right">${money(x.v)}</td></tr>`).join('')}
+      <tr style="font-weight:700"><td>TỔNG CHI</td><td style="text-align:center">${outs.length}</td><td style="text-align:right;color:#c92a2a">${money(exp)}</td></tr>
+    </tbody></table>
+    <p style="font-weight:700;margin-top:14px">3. Hiệu quả theo cụm</p>
+    <table class="pv-table"><thead><tr><th>Cụm</th><th>Loại hình</th><th>Phòng</th><th>Đang thuê</th><th style="text-align:right">Thu</th><th style="text-align:right">Chi</th><th style="text-align:right">Lãi</th></tr></thead><tbody>
+      ${clusterRows.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.type}</td><td>${c.total}</td><td>${c.oc}</td><td style="text-align:right">${money(c.ti)}</td><td style="text-align:right">${money(c.to)}</td><td style="text-align:right">${money(c.loai)}</td></tr>`).join('')}
+    </tbody></table>
+    <p style="font-weight:700;margin-top:14px">3.1 Danh sách cụm và từng phòng (${state.rooms.length} phòng)</p>
+    <table class="pv-table"><thead><tr><th>Cụm</th><th>Phòng</th><th>Loại</th><th>Trạng thái</th><th style="text-align:right">Giá/tháng</th><th>Khách</th><th>Hạn thanh toán</th><th>Tình trạng thu</th><th style="text-align:right">Hoa hồng</th></tr></thead><tbody>
+      ${roomPdf.map(x=>`<tr><td>${esc(x.cluster)}</td><td>${x.code}</td><td>${x.type}</td><td>${x.status}</td><td style="text-align:right">${money(x.rent)}</td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.st}</td><td style="text-align:right">${x.comm}</td></tr>`).join('')}
+    </tbody></table>
+    <p style="font-weight:700;margin-top:14px">4. Biến động khách trong kỳ</p>
+    <table class="pv-table"><thead><tr><th>Loại</th><th>Ngày</th><th>Khách</th><th>Phòng</th><th>Chi tiết</th></tr></thead><tbody>
+      ${newIn.map(x=>{const t=tnById(x.tenantId);const r=rmById(x.roomId);return `<tr><td>Khách mới</td><td>${fmtDate(x.start)}</td><td>${esc(t?.name||'—')}</td><td>${roomLabel(r)}</td><td>${x.referrerName?`Giới thiệu bởi ${esc(x.referrerName)} · hoa hồng ${money(x.commission)} · khách ${t?.paySchedule==='cuoi_thang'?'trả cuối tháng':'trả đầu tháng'}`:'—'}</td></tr>`;}).join('')}
+      ${outsCh.map(x=>`<tr><td>Trả phòng</td><td>${fmtDate(x.h.to)}</td><td>${esc(x.t.name)}</td><td>${x.h.roomId}</td><td>${esc(x.h.reason||'')}</td></tr>`).join('')||'<tr><td colspan="5">Không có biến động trong kỳ.</td></tr>'}
+    </tbody></table>
+    <p style="font-weight:700;margin-top:14px">5. Danh sách phiếu chi trong kỳ</p>
+    <table class="pv-table"><thead><tr><th>Ngày</th><th>Danh mục</th><th>Người nhận</th><th>Diễn giải</th><th style="text-align:right">Số tiền</th></tr></thead><tbody>
+      ${outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${(CHI_CATS.find(c=>c.v===p.category)||{}).n||p.category}</td><td>${esc(p.payee||'—')}</td><td>${esc(p.note||'')}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td colspan="5">Không có khoản chi trong kỳ.</td></tr>'}
+    </tbody></table>
+    <p style="font-weight:700;margin-top:14px">6. Chi tiết công nợ</p>
+    <table class="pv-table"><thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Hạn</th><th style="text-align:right">Còn nợ</th></tr></thead><tbody>
+      ${debtRows.map(i=>{const r=rmById(i.roomId);const t=tnById(i.tenantId);return `<tr><td>${i.code}</td><td>${roomLabel(r)}</td><td>${esc(t?.name||'—')}</td><td>${fmtDate(i.due)}</td><td style="text-align:right">${money(invoiceRemain(i))}</td></tr>`;}).join('')||'<tr><td colspan="5">Không có công nợ.</td></tr>'}
+    </tbody></table>
+    <p style="margin-top:26px;text-align:right">Người lập báo cáo: ..................................</p>
+  </div>`;
+  window.print();
+}
+
+/* ---------- cài đặt ---------- */
+function saveSettingsChung(f){
+  const d=formData(f); Object.assign(state.settings,{companyName:d.companyName,phone:d.phone,email:d.email,bank:d.bank,address:d.address});
+  audit('Cập nhật cài đặt','Hệ thống','','Thông tin chủ trọ'); save(); render(); toast('Đã lưu thông tin','ok');
+}
+function saveSettingsPrice(f){
+  const d=formData(f);
+  Object.assign(state.settings,{elecPrice:num(d.elecPrice),waterPrice:num(d.waterPrice),parkingFee:num(d.parkingFee),wifiFee:num(d.wifiFee),garbageFee:num(d.garbageFee),
+    extra:{parking:f.ex_parking.checked,wifi:f.ex_wifi.checked,garbage:f.ex_garbage.checked}});
+  save(); render(); toast('Đã lưu đơn giá','ok');
+}
+function saveSettingsRule(f){
+  const d=formData(f);
+  Object.assign(state.settings,{dueDay:num(d.dueDay),lateFreeDays:num(d.lateFreeDays),lateRate:num(d.lateRate)/100});
+  save(); render(); toast('Đã lưu quy tắc thanh toán','ok');
+}
+function addUser(f){
+  const d=formData(f);
+  state.users.push({id:uid(),name:d.name,phone:d.phone,email:'',pass:d.pass||'123456',role:d.role,clusters:[]});
+  audit('Thêm tài khoản','Hệ thống',d.name,d.role); save(); render(); toast('Đã thêm tài khoản','ok');
+}
+function deleteUser(id){
+  state.users=state.users.filter(u=>u.id!==id); save(); render();
+}
+function exportJson(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='nhatro-sao-luu-'+todayISO()+'.json'; a.click(); URL.revokeObjectURL(a.href);
+  toast('Đã tải bản sao lưu JSON','ok');
+}
+function importJsonFile(input){
+  const file=input.files[0]; if(!file) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ try{ const data=JSON.parse(rd.result);
+      if(!data.clusters||!data.rooms) throw new Error('Sai định dạng');
+      state=data; save(); render(); toast('Khôi phục dữ liệu thành công','ok');
+    }catch(e){ toast('File không hợp lệ: '+e.message,'err'); } };
+  rd.readAsText(file);
+}
+function doResetSeed(){
+  if(confirm('Khôi phục dữ liệu mẫu sẽ thay thế toàn bộ dữ liệu hiện tại. Tiếp tục?')){ resetSeed(); render(); toast('Đã khôi phục dữ liệu mẫu'); }
+}
+function clearDemoData(){
+  if(!confirm('Xoá toàn bộ dữ liệu nghiệp vụ (cụm, phòng, khách, hợp đồng, chỉ số, hoá đơn, phiếu thu/chi). Giữ lại tài khoản và cài đặt. Tiếp tục?')) return;
+  state.clusters=[]; state.rooms=[]; state.tenants=[]; state.contracts=[];
+  state.readings=[]; state.invoices=[]; state.paymentsIn=[]; state.paymentsOut=[];
+  state.audit=[{ id:uid(), ts:new Date().toISOString().slice(0,16).replace('T',' '), user:SESSION.name||'system',
+    action:'Xoá dữ liệu mẫu', entity:'Hệ thống', id:'', detail:'Đã xoá dữ liệu nghiệp vụ để bắt đầu nhập liệu mới' }];
+  save(); render(); toast('Đã xoá dữ liệu mẫu, sổ sách đang trống','ok');
+}
+</script>
+<script>/* ================= ĐỒNG BỘ SUPABASE ================= */
+const SB_URL='https://hnxmojkfeorytwjmwetc.supabase.co';
+const SB_KEY='sb_publishable_UlCMMZrkGIGfU_9vZ6yKvw_6rKHiVWo';
+let auth=null, ver=0, dirty=false, saving=false;
+
+async function sb(path, opt={}, retry=true){
+  const res = await fetch(SB_URL+path, {...opt, headers:{apikey:SB_KEY, 'Content-Type':'application/json',
+    ...(auth?{Authorization:'Bearer '+auth.access_token}:{}), ...(opt.headers||{})}});
+  if(res.status===401 && auth && retry){
+    const r = await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});
+    if(r.ok){ auth=await r.json(); return sb(path,opt,false); }
+  }
+  const body = await res.json().catch(()=>null);
+  if(!res.ok) throw new Error(body?.error_description||body?.msg||body?.message||('Lỗi '+res.status));
+  return body;
+}
+function emptyState(){
+  const s=buildSeed();
+  ['users','clusters','rooms','tenants','contracts','readings','invoices','paymentsIn','paymentsOut','audit'].forEach(k=>s[k]=[]);
+  return s;
+}
+function load(){ state=emptyState(); }
+async function pull(){
+  const rows=await sb('/rest/v1/app_state?id=eq.1&select=data,version');
+  if(!rows.length) throw new Error('Chưa đọc được bảng dữ liệu. Kiểm tra đã chạy buoc-2.sql chưa.');
+  ver=rows[0].version; state=rows[0].data||emptyState();
+}
+function save(){ dirty=true; push(); }
+async function push(){
+  if(saving||!auth) return; saving=true;
+  try{
+    while(dirty){
+      dirty=false;
+      const rows=await sb('/rest/v1/app_state?id=eq.1&version=eq.'+ver,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data:state,version:ver+1})});
+      if(rows.length){ ver=rows[0].version; }
+      else{ await pull(); dirty=false; closeModal(); render(); alert('Máy khác vừa sửa dữ liệu nên thao tác vừa rồi CHƯA được lưu. Đã tải bản mới, bạn nhập lại nhé.'); }
+    }
+  }catch(e){ dirty=true; alert('Chưa lưu được lên mạng: '+e.message+'\nGiữ trang này mở, kiểm tra mạng rồi bấm OK.'); }
+  saving=false;
+}
+window.addEventListener('online',()=>{ if(dirty) push(); });
+window.addEventListener('beforeunload',e=>{ if(dirty||saving){ e.preventDefault(); e.returnValue=''; } });
+document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden||!auth) return;
+  if(dirty) return push();
+  if(!document.getElementById('modalRoot').innerHTML){ try{ await pull(); render(); }catch(e){} }
+});
+async function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim(), password=document.getElementById('loginPass').value;
+  try{
+    auth=null;
+    auth=await sb('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
+    const p=(await sb('/rest/v1/profiles?select=full_name,role,active&auth_id=eq.'+auth.user.id))[0];
+    if(!p||!p.active||!['chu_tro','quan_ly'].includes(p.role)) throw new Error('Tài khoản chưa được cấp quyền Chủ trọ hoặc Quản lý');
+    await pull();
+    SESSION.role=p.role; SESSION.name=p.full_name;
+    document.getElementById('loginPass').value='';
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    closeSidebar(); setHeader(); go('tong-quan'); toast('Chào mừng '+SESSION.name,'ok');
+  }catch(e){ auth=null; alert('Không đăng nhập được: '+e.message); }
+}
+function doLogout(){
+  if((dirty||saving) && !confirm('Còn dữ liệu chưa lưu lên mạng. Vẫn thoát?')) return;
+  auth=null; dirty=false; load(); closeSidebar(); closeModal();
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+}
+document.getElementById('loginPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+function addUser(){ toast('Tạo tài khoản trong Supabase → Authentication','err'); }
+
+/* ---------- sửa hoá đơn ---------- */
+function openEditInvoice(id){
+  const inv=state.invoices.find(i=>i.id===id); if(!inv) return;
+  openModal(`<h3>Sửa hoá đơn ${esc(inv.code)}</h3>
+  <form data-form="editInvoice" class="form-grid"><input type="hidden" name="id" value="${inv.id}">
+  ${inv.items.map((it,i)=>`<label class="f">Khoản mục<input name="name${i}" value="${esc(it.name)}"></label>
+  <label class="f">Thành tiền (₫)<input name="amt${i}" type="number" min="0" value="${it.amount}"></label>`).join('')}
+  <label class="f full">Ghi chú<textarea name="note" rows="2">${esc(inv.note||'')}</textarea></label>
+  <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu</button></div></form>`);
+}
+function saveEditInvoice(f){
+  const d=formData(f), inv=state.invoices.find(i=>i.id===d.id);
+  const items=inv.items.map((it,i)=>{ const amount=num(d['amt'+i]);
+    return {...it, name:d['name'+i]||it.name, amount, price: amount===it.amount?it.price:(it.qty?Math.round(amount/it.qty):amount)}; });
+  const total=sum(items,x=>x.amount);
+  if(total<(inv.paid||0)) return toast('Tổng mới thấp hơn số đã thu','err');
+  inv.items=items; inv.note=d.note; if('total' in inv) inv.total=total;
+  audit('Sửa','Hoá đơn',inv.id,money(total)); save(); closeModal(); render(); toast('Đã sửa hoá đơn','ok');
+}
+</script>
+<script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
+function runAction(ds, el){
+  switch(ds.action){
+    case 'login': return doLogin();
+    case 'logout': return doLogout();
+    case 'toggleSidebar': return toggleSidebar();
+    case 'closeSidebar': return closeSidebar();
+    case 'nav': { go(ds.key); if(ds.cluster){ ui.filters.cluster=ds.cluster; render(); } return; }
+    case 'closeModal': return closeModal();
+    case 'closeModalBg': return;
+    case 'openClusterForm': return openClusterForm(ds.id);
+    case 'deleteCluster': return deleteCluster(ds.id);
+    case 'openRoomForm': return openRoomForm(ds.id);
+    case 'deleteRoom': return deleteRoom(ds.id);
+    case 'openCheckIn': return openCheckIn(ds.id);
+    case 'openCheckOut': return openCheckOut(ds.id);
+    case 'openTenantForm': return openTenantForm(ds.id);
+    case 'viewTenant': return viewTenant(ds.id);
+    case 'openReadingForm': return openReadingForm(ds.room, ds.type);
+    case 'openGenInvoice': return openGenInvoice();
+    case 'openInvoiceDetail': return openInvoiceDetail(ds.id);
+    case 'openEditInvoice': return openEditInvoice(ds.id);
+    case 'openPayInvoice': return openPayInvoice(ds.id);
+    case 'undoInvoicePayments': return undoInvoicePayments(ds.id);
+    case 'deleteInvoice': return deleteInvoice(ds.id);
+    case 'restoreTenant': return restoreTenant(ds.id);
+    case 'printInvoice': { const inv=state.invoices.find(i=>i.id===ds.id); if(inv) printInvoice(inv); return; }
+    case 'openPayInForm': return openPayInForm();
+    case 'deletePaymentIn': return deletePaymentIn(ds.id);
+    case 'openPayOutForm': return openPayOutForm();
+    case 'deletePaymentOut': return deletePaymentOut(ds.id);
+    case 'openPayCommission': return openPayCommission(ds.id);
+    case 'revokeCommissionPayment': return revokeCommissionPayment(ds.id);
+    case 'deleteTenant': return deleteTenant(ds.id);
+    case 'openCheckInForTenant': return openCheckInForTenant(ds.id);
+    case 'exportReportCsv': return exportReportCsv();
+    case 'exportReportPdf': return exportReportPdf();
+    case 'exportJson': return exportJson();
+    case 'resetSeed': return doResetSeed();
+    case 'clearDemoData': return clearDemoData();
+    case 'setTab': ui.settingsTab=ds.tab; return render();
+    case 'deleteUser': return deleteUser(ds.id);
+  }
+}
+function runForm(name, f){
+  switch(name){
+    case 'saveCluster': return saveCluster(f);
+    case 'saveRoom': return saveRoom(f);
+    case 'checkIn': return saveCheckIn(f);
+    case 'checkOut': return saveCheckOut(f);
+    case 'saveTenant': return saveTenant(f);
+    case 'chooseRoomCheckin': return chooseRoomCheckin(f);
+    case 'saveReading': return saveReading(f);
+    case 'genInvoice': return genInvoice(f);
+    case 'editInvoice': return saveEditInvoice(f);
+    case 'payInvoice': return payInvoice(f);
+    case 'savePayIn': return savePayIn(f);
+    case 'savePayOut': return savePayOut(f);
+    case 'payCommission': return savePayCommission(f);
+    case 'settingsChung': return saveSettingsChung(f);
+    case 'settingsPrice': return saveSettingsPrice(f);
+    case 'settingsRule': return saveSettingsRule(f);
+    case 'addUser': return addUser(f);
+  }
+}
+document.body.addEventListener('click', function(e){
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  if(el.dataset.action==='closeModalBg' && e.target!==el) return;
+  runAction(el.dataset, el);
+});
+document.body.addEventListener('submit', function(e){
+  const f = e.target.closest('form[data-form]');
+  if(!f) return;
+  e.preventDefault(); runForm(f.dataset.form, f);
+});
+document.body.addEventListener('change', function(e){
+  const el=e.target;
+  if(el.matches('select[data-filter]')){ ui.filters[el.dataset.filter]=el.value; render(); }
+  else if(el.matches('input[data-searchbox]')){ ui.q=el.value; render(); el.focus(); }
+  else if(el.matches('input[data-action="importJsonFile"]')){ importJsonFile(el); }
+});
+load();
+</script>
+</body>
+</html>
