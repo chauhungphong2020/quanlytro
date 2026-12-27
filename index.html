@@ -3,7 +3,7 @@
 
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quản Lý Nhà Trọ — Cloud MVP</title>
+<title>Quản Lý Nhà Trọ</title>
 <style>
 :root{
   --bg:#f2f5fb; --card:#ffffff; --line:#e4e8f1; --text:#1f2733; --muted:#67718a;
@@ -203,7 +203,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px}
       <button class="menu-toggle" data-action="toggleSidebar">☰</button>
       <div class="crumb" id="crumb">Tổng quan</div>
       <div class="spacer"></div>
-      <span class="badge-cloud">☁ MVP · dữ liệu cục bộ mô phỏng cloud</span>
+      
       <div class="user-chip">
         <div class="av" id="userAv">CT</div>
         <div class="meta">
@@ -542,6 +542,7 @@ const NAV = [
   { key:'hoa-don',     label:'Hoá đơn',     ic:'🧾', roles:['chu_tro','quan_ly','ke_toan'] },
   { key:'thu',         label:'Thu',         ic:'💰', roles:['chu_tro','quan_ly','ke_toan'] },
   { key:'chi',         label:'Chi',         ic:'💸', roles:['chu_tro','ke_toan'] },
+  { key:'chuyen-tien', label:'Ghi chú',  ic:'📝', roles:['chu_tro','quan_ly'] },
   { key:'bao-cao',     label:'Báo cáo',    ic:'📈', roles:['chu_tro','quan_ly','ke_toan'] },
   { key:'cai-dat',     label:'Cài đặt',    ic:'⚙️', roles:['chu_tro'] }
 ];
@@ -577,7 +578,7 @@ function render(){
   renderNav();
   const v = document.getElementById('view');
   const fn = VIEWS[ui.route];
-  v.innerHTML = fn ? fn() : '<div class="card">Chưa có chức năng này.</div>';
+  v.innerHTML = fn ? fn()+(ui.route==='tong-quan'?ABOUT:'') : '<div class="card">Chưa có chức năng này.</div>';
 }
 function setHeader(){
   document.getElementById('userName').textContent = SESSION.name || '—';
@@ -823,7 +824,7 @@ VIEWS['khach'] = function(){
       <td><b>${esc(t.name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(t.job||'')}</span></td>
       <td>${esc(t.phone)}<br><span style="color:var(--muted);font-size:12px">CCCD: ${esc(t.cccd||'—')}</span></td>
       <td>${r?roomLabel(r):'—'}</td>
-      <td>${money(t.deposit||0)}</td>
+      <td>${money(t.deposit||0)}${firstRent(t.id)?`<br><small>Nhà đầu tháng: ${money(firstRent(t.id).amount)}</small>`:''}</td>
       <td>${t.commission>0?`${esc(t.referrerName||'—')}<br><b>${money(t.commission)}</b> · Đã chi ${money(t.commissionPaidAmount||0)}<br><span class="tag mot_phan">${t.paySchedule==='cuoi_thang'?'Trả cuối tháng':'Trả đầu tháng'}</span> ${(t.commissionPaidAmount||0)>=t.commission&&t.commission>0?'<span class="tag da_thanh_toan">Đã chi đủ</span>':(t.commissionPaidAmount||0)>0?'<span class="tag mot_phan">Chi một phần</span>':'<span class="tag qua_han">Chưa chi</span>'}`:'<span style="color:var(--muted)">—</span>'}</td>
       <td><span class="tag ${st.cls}">${st.label}</span></td>
       <td style="white-space:nowrap">
@@ -831,7 +832,7 @@ VIEWS['khach'] = function(){
         ${(t.commissionPaidAmount||0)>0&&t.commissionPaidAmount<t.commission?`<button class="btn green sm" data-action="openPayCommission" data-id="${t.id}">Chi tiếp HH</button>`:''}
         ${canEdit?`<button class="btn gray sm" data-action="openTenantForm" data-id="${t.id}">Sửa</button>`:''}
         ${canEdit && t.status==='dang_cho'?`<button class="btn green sm" data-action="openCheckInForTenant" data-id="${t.id}">Ký HĐ</button>`:''}
-        ${canEdit && t.status!=='dang_o'?`<button class="btn red sm" data-action="deleteTenant" data-id="${t.id}">Xoá</button>`:''}
+        ${canEdit?`<button class="btn red sm" data-action="deleteTenant" data-id="${t.id}">Xoá</button>`:''}
       </td></tr>`;
   }).join('');
   return `
@@ -1151,7 +1152,7 @@ VIEWS['cai-dat'] = function(){
         <label class="btn ghost" style="margin:0">⬆ Khôi phục từ file JSON<input type="file" accept=".json" data-action="importJsonFile" style="display:none"></label>
         <button class="btn red" data-action="resetSeed">↺ Khôi phục dữ liệu mẫu</button>
         <button class="btn orange" data-action="clearDemoData">🗑 Xoá dữ liệu mẫu (bắt đầu trống)</button></div>
-      <p style="font-size:12.5px;color:var(--muted)">Bản MVP lưu trong trình duyệt. Khi triển khai Supabase thật: dùng file <b>schema-supabase.sql</b> đi kèm, bật Realtime + Storage; dữ liệu sẽ đồng bộ đa thiết bị và tự sao lưu đám mây.</p>
+      
       <h3>Nhật ký thao tác (audit log)</h3>
       <div class="table-scroll"><table class="tbl"><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th></tr></thead><tbody>${aRows}</tbody></table></div>`;
   }
@@ -1258,7 +1259,7 @@ function openCheckIn(roomId, presetId){
     <label class="f">Quê quán<input name="hometown"></label>
     <label class="f">Ngày bắt đầu<input type="date" name="start" value="${todayISO()}"></label>
     <label class="f">Ngày hết hạn hợp đồng<input type="date" name="endDate" value="${plusMonths(todayISO(),12)}"></label>
-    <label class="f">Tiền cọc (₫)<input type="number" name="deposit" value="${r.deposit}"></label>
+    <label class="f">Tiền cọc thu hôm nay (₫)<input type="number" min="0" name="deposit" value="${Math.max(0,(r.deposit||0)-(tnById(presetId)?.status==='dang_cho'?tnById(presetId).deposit||0:0))}"></label>
     <label class="f">Hạn đóng tiền hằng tháng (ngày)<input type="number" name="dueDay" min="1" max="31" value="${state.settings.dueDay}"></label>
     <label class="f">Miễn phạt chậm (số ngày)<input type="number" name="lateFreeDays" min="0" value="${state.settings.lateFreeDays}"></label>
     <label class="f">Phạt chậm trả (%/tháng)<input type="number" step="0.1" name="lateRate" value="${state.settings.lateRate*100}"></label>
@@ -1277,6 +1278,7 @@ function saveCheckIn(f){
   if(!tn && !d.name.trim()){ toast('Chọn khách có sẵn hoặc nhập họ tên khách mới','err'); return; }
   const wasPending = tn && tn.status==='dang_cho';
   const held = wasPending ? (tn.deposit||0) : 0;
+  d.deposit = held + num(d.deposit);
   if(!tn){
     tn={id:uid(),name:d.name,phone:d.phone,cccd:d.cccd,hometown:d.hometown||'',dob:'',email:'',job:'',emName:'',emPhone:'',
       status:'dang_o',roomId:r.id,deposit:num(d.deposit),history:[],paySchedule:d.paySchedule||'dau_thang',
@@ -1313,7 +1315,11 @@ function saveCheckIn(f){
 function openCheckOut(roomId){
   const r=rmById(roomId); const tn=state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
   const debt=sum(state.invoices.filter(i=>i.roomId===roomId),i=>invoiceRemain(i));
-  if(!tn) return toast('Phòng chưa có khách đang ở','err');
+  if(!tn){
+    if(!confirm(`Phòng ${roomLabel(r)} không còn hồ sơ khách đang ở. Chuyển phòng về TRỐNG?`)) return;
+    state.contracts.filter(c=>c.roomId===r.id&&c.status==='con_hieu_luc').forEach(c=>c.status='da_ket_thuc');
+    r.status='trong'; save(); render(); return toast('Đã chuyển phòng về trống','ok');
+  }
   const deposit=tn.deposit||0; const fullRefund=Math.max(0,deposit-debt);
   openModal(`<h3>Trả phòng — ${roomLabel(r)}</h3>
   <p>Khách: <b>${esc(tn.name)}</b> · Cọc đã nộp: <b>${money(deposit)}</b><br>
@@ -1398,11 +1404,14 @@ function saveTenant(f){
   const d=formData(f);
   const emParts=(d.em||'').split('·').map(s=>s.trim());
   if(d.id){
-    const t=tnById(d.id);
+    const t=tnById(d.id); const oldRoom=t.roomId&&rmById(t.roomId);
     Object.assign(t,{name:d.name,phone:d.phone,dob:d.dob,email:d.email,hometown:d.hometown,job:d.job,cccd:d.cccd,
       emName:emParts[0]||'',emPhone:emParts[1]||'',status:d.status,roomId:d.roomId||null,
       deposit:num(d.deposit),paySchedule:d.paySchedule||t.paySchedule||'dau_thang',
       referrerName:d.referrerName||'',commission:num(d.commission)||0,note:d.note||''});
+    const nr=t.roomId&&rmById(t.roomId);
+    if(t.status==='dang_o'&&nr) nr.status='dang_thue';
+    if(oldRoom&&oldRoom.status==='dang_thue'&&!tenantOf(oldRoom)) oldRoom.status='trong';
     audit('Cập nhật','Khách',d.id,t.name);
   }else{
     const t={id:uid(),note:d.note||'',name:d.name,phone:d.phone,dob:d.dob,email:d.email,hometown:d.hometown,job:d.job,cccd:d.cccd,
@@ -1419,12 +1428,13 @@ function saveTenant(f){
 }
 function deleteTenant(id){
   const t=tnById(id); if(!t) return;
-  if(t.status==='dang_o' && t.roomId) return toast('Đang có khách ở phòng, không thể xoá. Hãy trả phòng trước','err');
-  if(!confirm(`Xoá hồ sơ khách ${t.name}? Lịch sử lưu trữ và phiếu thu liên quan sẽ giữ lại trên sổ.`)) return;
+  const living=t.status==='dang_o'&&t.roomId;
+  if(!confirm(`${living?'Khách ĐANG Ở. Xoá sẽ để trống phòng và KHÔNG tính hoàn cọc (muốn hoàn cọc hãy bấm Trả phòng). ':''}Xoá hồ sơ khách ${t.name}? Lịch sử lưu trữ và phiếu thu liên quan sẽ giữ lại trên sổ.`)) return;
   state.tenants=state.tenants.filter(x=>x.id!==id);
+  const rm=t.roomId&&rmById(t.roomId); if(rm && !tenantOf(rm)) rm.status='trong';
   state.contracts.filter(c=>c.tenantId===id).forEach(c=>c.status='da_huy');
   audit('Xoá khách','Khách',id,t.name);
-  save(); render(); toast('Đã xoá hồ sơ khách');
+  save(); closeModal(); render(); toast('Đã xoá hồ sơ khách');
 }
 function openCheckInForTenant(tenantId){
   const t=tnById(tenantId); if(!t) return;
@@ -1464,6 +1474,7 @@ function viewTenant(id){
     <dt>Liên hệ khẩn</dt><dd>${esc((t.emName||'—')+(t.emPhone?' · '+t.emPhone:''))}</dd>
     <dt>Phòng hiện tại</dt><dd>${r?roomLabel(r):'Đã rời khỏi phòng'}</dd>
     <dt>Tiền cọc</dt><dd>${money(t.deposit||0)}</dd>
+    <dt>Tiền nhà đóng đầu tháng</dt><dd>${firstRent(t.id)?`${money(firstRent(t.id).amount)} · ${fmtDate(firstRent(t.id).date)}`:'—'}</dd>
     <dt>Khách trả tiền</dt><dd><span class="tag mot_phan">${schedTxt}</span> mỗi tháng</dd>
     <dt>Người giới thiệu</dt><dd>${esc(t.referrerName||'—')}</dd>
     <dt>Hoa hồng giới thiệu</dt><dd>${t.commission?money(t.commission)+' · ':''}${commStatus}</dd>
@@ -1483,7 +1494,7 @@ function viewTenant(id){
     ${ct && canEdit?`<button class="btn blue" data-action="openEditContract" data-id="${ct.id}">✏️ Sửa hợp đồng</button>`:''}
     ${t.commission>0 && commRemain>0 ? `<button class="btn green" data-action="openPayCommission" data-id="${t.id}">${commPaid>0?'Chi tiếp':'Chi'} hoa hồng (còn ${money(commRemain)})</button>`:''}
     ${t.status==='da_chuyen_di' && canEdit?`<button class="btn blue" data-action="restoreTenant" data-id="${t.id}">↺ Khôi phục về phòng</button>`:''}
-    ${canEdit && t.status!=='dang_o'?`<button class="btn red" data-action="deleteTenant" data-id="${t.id}">Xoá khách</button>`:''}
+    ${canEdit?`<button class="btn red" data-action="deleteTenant" data-id="${t.id}">Xoá khách</button>`:''}
     <button class="btn gray" data-action="closeModal">Đóng</button></div>`, true);
 }
 </script>
@@ -2022,7 +2033,7 @@ function checkInSummary(){
   const f=document.querySelector('form[data-form="checkIn"]'); if(!f) return;
   const r=rmById(f.elements.roomId.value), t=tnById(f.elements.tenantId.value);
   const held=t&&t.status==='dang_cho'?(t.deposit||0):0, dep=num(f.elements.deposit.value);
-  f.querySelector('#ciSum').innerHTML=`Tiền nhà tháng đầu <b>${money(r.rent)}</b> + tiền cọc <b>${money(dep)}</b>${held?` − cọc giữ chỗ đã nộp <b>${money(held)}</b>`:''}<br>Thu thêm khi nhận phòng: <b>${money(r.rent+dep-held)}</b>`;
+  f.querySelector('#ciSum').innerHTML=`${held?`Cọc giữ chỗ đã nộp <b>${money(held)}</b><br>`:''}Cọc thu hôm nay <b>${money(dep)}</b><br>Tổng tiền cọc sau ký HĐ: <b>${money(held+dep)}</b><br>Tiền nhà đóng đầu tháng: <b>${money(r.rent)}</b><br>Tổng thu hôm nay: <b>${money(r.rent+dep)}</b>`;
 }
 document.body.addEventListener('input',checkInSummary);
 document.body.addEventListener('change',checkInSummary);
@@ -2065,6 +2076,118 @@ document.addEventListener('pointerup',e=>{
   a.splice(j,0,a.splice(i,1)[0]); save(); render();
 });
 </script>
+<script>/* ---------- giới thiệu ---------- */
+const ABOUT='<div style="text-align:center;font-size:12.5px;padding:12px;line-height:1.7">Ứng Dụng được tạo bởi <b>CHÂU PHONG</b><br><a href="https://zalo.me/0833434322" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">ĐT/Zalo: 0833434322</a></div>';
+document.querySelector('.login-card').insertAdjacentHTML('beforeend',ABOUT);
+document.getElementById('sidebar').insertAdjacentHTML('beforeend',ABOUT);
+
+/* ---------- dùng chung ---------- */
+const today=()=>todayISO();
+const endOf=p=>p+'-31';
+const payLabel=p=>p.note||p.category;
+const sortedRooms=()=>state.clusters.flatMap(c=>clusterRooms(c.id));
+const tenantOf=r=>state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
+const firstRent=id=>state.paymentsIn.filter(p=>p.tenantId===id&&!p.invoiceId&&p.category==='tien_phong').pop();
+async function shareText(text){
+  try{ if(navigator.share){ await navigator.share({text}); return; } await navigator.clipboard.writeText(text); toast('Đã sao chép, mở Zalo rồi dán','ok'); }
+  catch(e){ if(e.name!=='AbortError') openModal(`<h3>Sao chép báo cáo</h3><textarea rows="14" style="width:100%">${esc(text)}</textarea><div class="modal-foot"><button class="btn gray" data-action="closeModal">Đóng</button></div>`); }
+}
+
+/* ---------- chuyển tiền cho chủ ---------- */
+function ownerData(per){
+  const tr=state.transfers||[];
+  const sentIn=new Set(tr.flatMap(t=>t.inIds)), sentOut=new Set(tr.flatMap(t=>t.outIds));
+  const pendIn=state.paymentsIn.filter(p=>p.date<=endOf(per)&&!sentIn.has(p.id));
+  const outs=state.paymentsOut.filter(p=>p.date<=endOf(per)&&!sentOut.has(p.id)&&p.amount);
+  const row=(key,name,ps,status,cls)=>({key,name,ids:ps.map(p=>p.id),amt:sum(ps,p=>p.amount),dep:sum(ps.filter(p=>p.category==='tien_coc'),p=>p.amount),status,cls});
+  const rooms=sortedRooms().map(r=>{
+    const ps=pendIn.filter(p=>p.roomId===r.id);
+    const inv=state.invoices.find(i=>i.roomId===r.id&&i.period===per&&!i.cancelled);
+    const sent=state.paymentsIn.some(p=>p.roomId===r.id&&p.date.startsWith(per)&&sentIn.has(p.id));
+    const ct=state.contracts.find(c=>c.roomId===r.id&&c.status==='con_hieu_luc');
+    const due=inv?inv.due:`${per}-${String(ct?.dueDay||state.settings.dueDay).padStart(2,'0')}`;
+    let status='Trống', cls='';
+    if(ps.length){ status='Chưa chuyển'; cls='mot_phan'; }
+    else if(inv&&invoiceRemain(inv)>0){ const late=due<today(); status=late?'Quá hạn, khách chưa đóng':'Chưa tới hạn'; cls=late?'qua_han':''; }
+    else if(sent){ status='Đã chuyển'; cls='da_thanh_toan'; }
+    else if(r.status==='dang_thue'){ status=due>=today()?'Chưa tới hạn':'Chưa thu'; cls=due>=today()?'':'qua_han'; }
+    const x=row(r.id,roomLabel(r),ps,status,cls); x.tenant=tenantOf(r)?.name||''; x.owe=inv?Math.max(0,invoiceRemain(inv)):0; return x;
+  });
+  const other=pendIn.filter(p=>!rooms.some(x=>x.key===p.roomId));
+  if(other.length) rooms.push({...row('khac','Thu khác (không gắn phòng)',other,'Chưa chuyển','mot_phan'),tenant:'',owe:0});
+  return {rooms,outs};
+}
+function ownerSelection(){
+  const per=ui.filters.period||curPeriod(), d=ownerData(per); ui.unsel=ui.unsel||{};
+  const rooms=d.rooms.filter(x=>x.ids.length&&!ui.unsel[x.key]), outs=d.outs.filter(p=>!ui.unsel[p.id]);
+  const ti=sum(rooms,x=>x.amt), to=sum(outs,p=>p.amount);
+  return {per,d,rooms,outs,ti,to};
+}
+VIEWS['chuyen-tien']=function(){
+  const {per,d,ti,to}=ownerSelection();
+  const chk=k=>`<input type="checkbox" data-pick="${k}" ${ui.unsel[k]?'':'checked'} style="width:20px;height:20px">`;
+  return `<div class="page-head"><h2>📝 Ghi chú chuyển tiền</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
+  <div class="card"><label class="f">Ghi chú nhắc nhở (${periodLabel(per)})<textarea data-memo rows="3">${esc(state.ownerNotes?.[per]||'')}</textarea></label></div>
+  <div class="card"><h3>Phòng</h3><div class="table-scroll"><table class="tbl"><tbody>${d.rooms.map(x=>`<tr><td>${x.ids.length?chk(x.key):''}</td>
+    <td><b>${esc(x.name)}</b><br><small>${esc(x.tenant)}</small></td><td><span class="tag ${x.cls}">${x.status}</span></td>
+    <td style="text-align:right">${x.ids.length?money(x.amt):''}${x.dep?`<br><small>gồm cọc ${money(x.dep)}</small>`:''}${x.owe?`<br><small>còn nợ ${money(x.owe)}</small>`:''}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl"><tbody>${d.outs.map(p=>`<tr><td>${chk(p.id)}</td><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi chờ trừ.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><p>Thu đã chọn: <b>${money(ti)}</b><br>Chi đã chọn: <b>${money(to)}</b><br>Chuyển cho chủ: <b style="font-size:18px">${money(ti-to)}</b></p>
+  <button class="btn" data-action="shareOwner">📤 Gửi báo cáo</button> <button class="btn green" data-action="markSent">✅ Đánh dấu đã chuyển</button></div>
+  <div class="card"><h3>Các đợt đã chuyển</h3>${(state.transfers||[]).slice().reverse().map(t=>`<p>${fmtDate(t.date)} · <b>${money(t.total)}</b> ${esc(t.note||'')} <button class="btn gray sm" data-action="undoSent" data-id="${t.id}">Hoàn tác</button></p>`).join('')||'<p>Chưa có đợt nào.</p>'}</div>`;
+};
+function shareOwner(){
+  const s=ownerSelection(); if(!s.rooms.length&&!s.outs.length) return toast('Chưa chọn khoản nào','err');
+  const wait=s.d.rooms.filter(x=>!x.ids.length&&!['Đã chuyển','Trống'].includes(x.status));
+  shareText([`BÁO CÁO CHUYỂN TIỀN ${periodLabel(s.per)} (${fmtDate(today())})`,'',`THU: ${money(s.ti)}`,...s.rooms.map(x=>`- ${x.name}: ${money(x.amt)}`),
+    '',`CHI: ${money(s.to)}`,...s.outs.map(p=>`- ${payLabel(p)}: ${money(p.amount)}`),'',`CHUYỂN CHỦ: ${money(s.ti-s.to)}`,
+    ...(wait.length?['','CHƯA CÓ TIỀN:',...wait.map(x=>`- ${x.name}: ${x.status}`)]:[])].join('\n'));
+}
+function markSent(){
+  const s=ownerSelection(); if(!s.rooms.length&&!s.outs.length) return toast('Chưa chọn khoản nào','err');
+  const note=prompt(`Đánh dấu đã chuyển ${money(s.ti-s.to)}. Ghi chú đợt này:`,''); if(note===null) return;
+  (state.transfers=state.transfers||[]).push({id:uid(),date:today(),note,inIds:s.rooms.flatMap(x=>x.ids),outIds:s.outs.map(p=>p.id),total:s.ti-s.to});
+  ui.unsel={}; save(); render(); toast('Đã ghi nhận đợt chuyển','ok');
+}
+function undoSent(id){ if(!confirm('Hoàn tác đợt chuyển này?')) return; state.transfers=state.transfers.filter(t=>t.id!==id); save(); render(); }
+
+/* ---------- báo cáo gọn ---------- */
+function reportData(per){
+  const ins=state.paymentsIn.filter(p=>p.date.startsWith(per)), outs=state.paymentsOut.filter(p=>p.date.startsWith(per)&&p.amount);
+  const clusters=state.clusters.map(c=>({c,rooms:clusterRooms(c.id).map(r=>({r,t:tenantOf(r)?.name||'',thu:sum(ins.filter(p=>p.roomId===r.id),p=>p.amount)}))}));
+  return {outs,clusters,inc:sum(ins,p=>p.amount),exp:sum(outs,p=>p.amount),dep:sum(ins.filter(p=>p.category==='tien_coc'),p=>p.amount)};
+}
+function reportTables(per){
+  const d=reportData(per);
+  return `<p>Tổng thu: <b>${money(d.inc)}</b>${d.dep?` (gồm cọc ${money(d.dep)})`:''}<br>Tổng chi: <b>${money(d.exp)}</b><br>Còn lại: <b>${money(d.inc-d.exp)}</b></p>
+  <h3>Chi tiết chi</h3><table class="tbl pv-table"><tbody>${d.outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>'}</tbody></table>
+  ${d.clusters.map(x=>`<h3>${esc(x.c.name)} — thu ${money(sum(x.rooms,y=>y.thu))}</h3><table class="tbl pv-table"><tbody>${x.rooms.map(y=>`<tr><td>${esc(y.r.code)}</td><td>${esc(y.t||ROOM_STATUS[y.r.status].label)}</td><td style="text-align:right">${money(y.thu)}</td></tr>`).join('')||'<tr><td>Chưa có phòng.</td></tr>'}</tbody></table>`).join('')}`;
+}
+VIEWS['bao-cao']=function(){
+  const per=ui.filters.period||curPeriod();
+  return `<div class="page-head"><h2>📈 Báo cáo ${periodLabel(per)}</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
+  <div class="card"><button class="btn" data-action="shareReport">📤 Gửi chủ</button> <button class="btn gray" data-action="printReport">🖨️ In / PDF</button><div class="table-scroll">${reportTables(per)}</div></div>`;
+};
+function shareReport(){
+  const per=ui.filters.period||curPeriod(), d=reportData(per);
+  shareText([`BÁO CÁO ${periodLabel(per)}`,`Tổng thu: ${money(d.inc)}${d.dep?` (gồm cọc ${money(d.dep)})`:''}`,`Tổng chi: ${money(d.exp)}`,`Còn lại: ${money(d.inc-d.exp)}`,'','CHI TIẾT CHI:',...d.outs.map(p=>`- ${payLabel(p)}: ${money(p.amount)}`),
+    ...d.clusters.flatMap(x=>['',x.c.name.toUpperCase(),...x.rooms.map(y=>`- ${y.r.code} (${y.t||ROOM_STATUS[y.r.status].label}): ${money(y.thu)}`)])].join('\n'));
+}
+function printReport(){
+  const per=ui.filters.period||curPeriod();
+  document.getElementById('printRoot').innerHTML=`<div class="pv-box"><h2>Báo cáo ${periodLabel(per)}</h2>${reportTables(per)}</div>`; window.print();
+}
+document.body.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.matches('[data-per]')&&el.value){ ui.filters.period=el.value; ui.unsel={}; render(); }
+  if(el.matches('[data-pick]')){ (ui.unsel=ui.unsel||{})[el.dataset.pick]=!el.checked; const y=scrollY; render(); scrollTo(0,y); }
+  if(el.matches('[data-memo]')){ (state.ownerNotes=state.ownerNotes||{})[ui.filters.period||curPeriod()]=el.value; save(); }
+  if(el.matches('form[data-form="checkIn"] [name=tenantId]')){
+    const f=el.form, t=tnById(el.value), held=t&&t.status==='dang_cho'?(t.deposit||0):0;
+    f.elements.deposit.value=Math.max(0,(rmById(f.elements.roomId.value).deposit||0)-held); checkInSummary();
+  }
+});
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
@@ -2088,6 +2211,11 @@ function runAction(ds, el){
     case 'openInvoiceDetail': return openInvoiceDetail(ds.id);
     case 'openEditInvoice': return openEditInvoice(ds.id);
     case 'openEditContract': return openEditContract(ds.id);
+    case 'shareOwner': return shareOwner();
+    case 'markSent': return markSent();
+    case 'shareReport': return shareReport();
+    case 'printReport': return printReport();
+    case 'undoSent': return undoSent(ds.id);
     case 'openPayInvoice': return openPayInvoice(ds.id);
     case 'undoInvoicePayments': return undoInvoicePayments(ds.id);
     case 'deleteInvoice': return deleteInvoice(ds.id);
