@@ -177,6 +177,8 @@ input[type=checkbox]{width:auto;-webkit-appearance:checkbox;appearance:auto;tran
 .card{overflow-x:auto}
 @media(max-width:900px){.grid.c2,.grid.c3{grid-template-columns:minmax(0,1fr)}.grid.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.shell>*:not(aside){min-width:0}}
 @media(max-width:600px){table.stack,.stack tbody{display:block}.stack tr{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}.stack td{border:0;flex:1}.stack td:last-child{flex:0 0 100%}}
+.compact td,.compact th{padding:3px 6px!important;line-height:1.25;font-size:12px}
+@media print{#printRoot{padding:0!important;font-size:11px!important}#printRoot .compact{margin:4px 0!important}#printRoot .compact td,#printRoot .compact th{font-size:10.5px;padding:2px 4px!important}#printRoot h3,#printRoot h4,#printRoot p{margin:5px 0}#printRoot .pv-box{max-width:none}}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -541,7 +543,7 @@ function resetSeed(){ state = buildSeed(); save(); }
 <script>/* ================= LÕI ỨNG DỤNG (CORE) ================= */
 const NAV = [
   { key:'tong-quan',   label:'Tổng quan',   ic:'📊', roles:['chu_tro','quan_ly','ke_toan','nhan_vien'] },
-  { key:'chuyen-tien', label:'Ghi chú',  ic:'📝', roles:['chu_tro','quan_ly'] },
+  { key:'chuyen-tien', label:'Quản Lý',  ic:'📝', roles:['chu_tro','quan_ly'] },
   { key:'bao-cao',     label:'Báo cáo',    ic:'📈', roles:['chu_tro','quan_ly','ke_toan'] },
   { key:'cum-nha-tro', label:'Cụm nhà trọ', ic:'🏢', roles:['chu_tro','quan_ly'] },
   { key:'phong',       label:'Phòng',       ic:'🛏️', roles:['chu_tro','quan_ly','ke_toan','nhan_vien'] },
@@ -2099,7 +2101,7 @@ document.getElementById('sidebar').insertAdjacentHTML('beforeend',ABOUT);
 /* ---------- dùng chung ---------- */
 const today=()=>todayISO();
 const endOf=p=>p+'-31';
-const payLabel=p=>p.note||p.category;
+const payLabel=p=>outLabel(p);
 const sortedRooms=()=>state.clusters.flatMap(c=>clusterRooms(c.id));
 const tenantOf=r=>state.tenants.find(t=>t.roomId===r.id&&t.status==='dang_o');
 const firstRent=id=>state.paymentsIn.filter(p=>p.tenantId===id&&!p.invoiceId&&p.category==='tien_phong').pop();
@@ -2141,7 +2143,7 @@ function ownerSelection(){
 VIEWS['chuyen-tien']=function(){
   const {per,d,ti,to}=ownerSelection();
   const chk=k=>`<input type="checkbox" data-pick="${k}" ${ui.unsel[k]?'':'checked'} style="width:20px;height:20px">`;
-  return `<div class="page-head"><h2>📝 Ghi chú chuyển tiền</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
+  return `<div class="page-head"><h2>📝 Quản Lý</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
   <div class="card"><label class="f">Ghi chú nhắc nhở (${periodLabel(per)})<textarea data-memo rows="3">${esc(state.ownerNotes?.[per]||'')}</textarea></label></div>
   <div class="card"><h3>Phòng</h3><div class="table-scroll"><table class="tbl"><tbody>${d.rooms.map(x=>`<tr><td>${x.ids.length?chk(x.key):''}</td>
     <td><b>${esc(x.name)}</b><br><small>${esc(x.tenant)}</small></td><td><span class="tag ${x.cls}">${x.status}</span></td>
@@ -2232,14 +2234,12 @@ const orphanBtn=()=>state.paymentsIn.some(orphan)||state.paymentsOut.some(orphan
 
 VIEWS['chuyen-tien']=function(){
   const s=ownerSelection(), {per,d,ti,to}=s;
-  const chk=k=>`<label class="pick"><input type="checkbox" data-pick="${k}" ${picks()[k]?'checked':''} style="width:24px;height:24px;flex:none"><b>Chọn</b></label>`;
-  return `<div class="page-head"><h2>📝 Ghi chú chuyển tiền</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
+  const chk=k=>`<label class="pick"><input type="checkbox" data-pick="${k}" ${picks()[k]||(d.outs.some(p=>p.id===k)&&picks()[k]!==false)?'checked':''} style="width:24px;height:24px;flex:none"><b>Chọn</b></label>`;
+  return `<div class="page-head"><h2>📝 Quản Lý</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
   ${orphanBtn()}
   <div class="card"><label class="f">Ghi chú chung (${periodLabel(per)})<textarea data-memo rows="3">${esc(state.ownerNotes?.[per]||'')}</textarea></label></div>
   <div class="card"><h3>Phòng</h3><button class="btn gray sm" data-action="pickAll">Chọn tất cả</button> <button class="btn gray sm" data-action="pickNone">Bỏ chọn</button>
-  <div class="table-scroll"><table class="tbl stack"><tbody>${d.rooms.map(x=>`<tr><td>${chk(x.key)}</td>
-    <td><b>${esc(x.name)}</b><br><small>${esc(x.tenant)}</small>${dueText(x.key)}<br><span class="tag ${x.cls}">${x.status}</span>
-    ${x.ids.length?`<br><b>${money(x.amt)}</b>`:''}${x.dep?`<br><small>gồm cọc ${money(x.dep)}</small>`:''}${x.owe?`<br><small>còn nợ ${money(x.owe)}</small>`:''}</td><td>${noteBox(x.key)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="table-scroll"><table class="tbl stack"><tbody>${manageRows(d,chk)}</tbody></table></div></div>
   <div class="card"><h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl"><tbody>${d.outs.map(p=>`<tr><td>${chk(p.id)}</td><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi chờ trừ.</td></tr>'}</tbody></table></div></div>
   <div class="card"><p>Thu đã chọn: <b>${money(ti)}</b><br>Chi đã chọn: <b>${money(to)}</b><br>Chuyển cho chủ: <b style="font-size:18px">${money(ti-to)}</b></p>
   <button class="btn" data-action="nav" data-key="bao-cao">📈 Xem báo cáo</button> <button class="btn green" data-action="markSent">✅ Đánh dấu đã chuyển</button></div>
@@ -2266,7 +2266,7 @@ function reportTables(edit){
   const d=reportData(), memo=state.ownerNotes?.[curP()];
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b><br>Tổng chi: <b>${money(d.exp)}</b><br>Còn lại: <b>${money(d.inc-d.exp)}</b></p>${memo?`<p>📝 ${esc(memo)}</p>`:''}
   <h3>Chi tiết chi</h3><table class="tbl pv-table"><tbody>${d.outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>'}</tbody></table>
-  <h3>Phòng</h3><table class="tbl pv-table"><tbody>${d.rooms.map(x=>`<tr><td><b>${esc(x.name)}</b><br>${esc(x.tenant)}${dueLine(x.id)?`<br><small>Hạn: ${dueLine(x.id)}</small>`:''}</td><td>${x.status}<br><b>${money(x.amt)}</b></td><td>${edit?noteBox(x.id):esc(rmById(x.id)?.ownerNote||'')}</td></tr>`).join('')||'<tr><td>Chưa chọn phòng nào. Vào trang Ghi chú để tích chọn.</td></tr>'}</tbody></table>`;
+  <h3>Phòng</h3><table class="tbl pv-table"><tbody>${d.rooms.map(x=>`<tr><td><b>${esc(x.name)}</b><br>${esc(x.tenant)}${dueLine(x.id)?`<br><small>Hạn: ${dueLine(x.id)}</small>`:''}</td><td>${x.status}<br><b>${money(x.amt)}</b></td><td>${edit?noteBox(x.id):esc(rmById(x.id)?.ownerNote||'')}</td></tr>`).join('')||'<tr><td>Chưa chọn phòng nào. Vào trang Quản Lý để tích chọn.</td></tr>'}</tbody></table>`;
 }
 VIEWS['bao-cao']=function(){
   return `<div class="page-head"><h2>📈 Báo cáo</h2><div class="spacer"></div><input type="month" data-per value="${curP()}" style="width:170px"></div>
@@ -2377,6 +2377,67 @@ function depositCard(){
   return l.length?`<div class="card" style="border:2px solid var(--orange)"><h3>💵 Khách còn thiếu cọc (${l.length})</h3>${l.map(t=>`<p><b>${esc(t.name)}</b> · ${t.roomId&&rmById(t.roomId)?esc(roomLabel(rmById(t.roomId))):''}${depText(t)} <button class="btn sm" data-action="addDeposit" data-id="${t.id}">Thu thêm</button></p>`).join('')}</div>`:'';
 }
 </script>
+<script>/* ---------- khoản chi: mặc định đưa vào, bỏ tích mới loại ---------- */
+function ownerSelection(){
+  const per=curP(), d=ownerData(per);
+  const chosen=d.rooms.filter(x=>picks()[x.key]), outs=d.outs.filter(p=>picks()[p.id]!==false);
+  const rooms=chosen.filter(x=>x.ids.length);
+  return {per,d,chosen,rooms,outs,ti:sum(rooms,x=>x.amt),to:sum(outs,p=>p.amount)};
+}
+function outLabel(p){
+  const cat=CHI_CATS.find(c=>c.v===p.category)?.n||p.category, place=rmById(p.roomId)?roomLabel(rmById(p.roomId)):clById(p.clusterId)?.name;
+  return [cat, p.note||p.payee, place].filter(Boolean).join(' · ');
+}
+
+/* ---------- Quản lý: theo từng cụm ---------- */
+function manageRows(d,chk){
+  const row=x=>`<tr><td>${chk(x.key)}</td><td><b>${esc(x.name)}</b><br><small>${esc(x.tenant)}</small>${dueText(x.key)}<br><span class="tag ${x.cls}">${x.status}</span>
+    ${x.ids.length?`<br><b>${money(x.amt)}</b>`:''}${x.dep?`<br><small>gồm cọc ${money(x.dep)}</small>`:''}${x.owe?`<br><small>còn nợ ${money(x.owe)}</small>`:''}</td><td>${noteBox(x.key)}</td></tr>`;
+  const head=t=>`<tr><td colspan="3" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
+  const other=d.rooms.filter(x=>!rmById(x.key));
+  return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="3">Chưa có phòng.</td></tr>')).join('')+other.map(row).join('');
+}
+
+/* ---------- báo cáo gọn, ít giấy ---------- */
+function reportTables(edit){
+  const d=reportData();
+  const outs=`<table class="tbl pv-table compact"><tbody>${d.outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(outLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>'}</tbody></table>`;
+  const head=(c,n)=>`<tr><th colspan="${n}" style="text-align:left">${esc(c.name)}</th></tr>`;
+  const rooms=edit
+    ? d.clusters.map(c=>head(c,3)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Hạn ${x.due}</small>`:''}</td><td>${x.status}${x.amt?`<br><b>${money(x.amt)}</b>`:''}</td><td><input data-rnote="${x.r.id}" value="${esc(x.r.ownerNote||'')}" placeholder="Ghi chú" style="min-width:80px;padding:3px 6px"></td></tr>`).join('')).join('')
+    : `<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Hạn</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>`+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.amt?money(x.amt):''}</td><td>${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
+  return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b>${d.other?` (thu gồm khoản khác ${money(d.other)})`:''}</p>
+  <h4>Chi tiết chi</h4>${outs}<h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>`;
+}
+
+/* ---------- hoá đơn: thêm hạng mục tuỳ chọn ---------- */
+const invRow=(i,name,amt,isNew)=>`<div class="full inv-row" style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:6px;margin-bottom:6px">
+  <input name="name${i}" value="${esc(name)}" placeholder="Tên hạng mục" ${isNew?'data-new="1"':''}><input name="amt${i}" type="number" value="${amt}" placeholder="Số tiền">
+  <button type="button" class="btn gray sm" onclick="this.parentNode.remove()">✕</button></div>`;
+function addInvRow(btn){ btn.parentNode.insertAdjacentHTML('beforebegin',invRow('x'+uid(),'','',true)); }
+function openEditInvoice(id){
+  const inv=state.invoices.find(i=>i.id===id); if(!inv) return;
+  openModal(`<h3>Sửa hoá đơn ${esc(inv.code)}</h3><form data-form="editInvoice" class="form-grid"><input type="hidden" name="id" value="${inv.id}">
+  ${inv.items.map((it,i)=>invRow(i,it.name,it.amount)).join('')}
+  <div class="full"><button type="button" class="btn ghost sm" onclick="addInvRow(this)">+ Thêm hạng mục</button> <small>Giảm giá thì nhập số âm.</small></div>
+  <label class="f full">Ghi chú<textarea name="note" rows="2">${esc(inv.note||'')}</textarea></label>
+  <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu</button></div></form>`);
+}
+function saveEditInvoice(f){
+  const d=formData(f), inv=state.invoices.find(i=>i.id===d.id), items=[];
+  inv.items.forEach((it,i)=>{ if(d['name'+i]===undefined) return; const amount=Number(d['amt'+i])||0;
+    items.push({...it,name:d['name'+i]||it.name,amount,price:amount===it.amount?it.price:(it.qty?Math.round(amount/it.qty):amount)}); });
+  for(const el of f.querySelectorAll('[data-new]')){
+    const amount=Number(d['amt'+el.name.slice(4)])||0, name=el.value.trim();
+    if(!name&&!amount) continue; if(!name) return toast('Hãy nhập tên hạng mục','err');
+    items.push({type:'khac',name,qty:1,price:amount,amount});
+  }
+  const total=sum(items,x=>x.amount);
+  if(total<0||total<(inv.paid||0)) return toast('Tổng mới thấp hơn số đã thu','err');
+  inv.items=items; inv.note=d.note; if('total' in inv) inv.total=total;
+  audit('Sửa','Hoá đơn',inv.id,money(total)); save(); closeModal(); render(); toast('Đã sửa hoá đơn','ok');
+}
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
@@ -2406,7 +2467,7 @@ function runAction(ds, el){
     case 'printReport': return printReport();
     case 'undoSent': return undoSent(ds.id);
     case 'pickAll': { const d=ownerData(curP()); [...d.rooms.map(x=>x.key),...d.outs.map(p=>p.id)].forEach(k=>picks()[k]=true); save(); return render(); }
-    case 'pickNone': state.picks={}; save(); return render();
+    case 'pickNone': { const d=ownerData(curP()); [...d.rooms.map(x=>x.key),...d.outs.map(p=>p.id)].forEach(k=>picks()[k]=false); } save(); return render();
     case 'openBatch': ui.batch=ds.id; return go('bao-cao');
     case 'cleanOrphans': return cleanOrphans();
     case 'makeInvoice': return makeInvoice(ds.id,ds.per);
