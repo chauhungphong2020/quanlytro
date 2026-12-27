@@ -2438,6 +2438,30 @@ function saveEditInvoice(f){
   audit('Sửa','Hoá đơn',inv.id,money(total)); save(); closeModal(); render(); toast('Đã sửa hoá đơn','ok');
 }
 </script>
+<script>/* ---------- sổ đợt chuyển tiền trong tháng ---------- */
+const monthBatches=m=>(state.transfers||[]).filter(t=>t.date.startsWith(m));
+const batchSum=t=>({inc:sum(state.paymentsIn.filter(p=>t.inIds.includes(p.id)),p=>p.amount),exp:sum(state.paymentsOut.filter(p=>t.outIds.includes(p.id)),p=>p.amount)});
+function batchBoard(){
+  const m=curP(), list=monthBatches(m), d=ownerData(m), s=ownerSelection(), n=list.length+1;
+  const pin=sum(d.rooms,x=>x.amt), pout=sum(d.outs,p=>p.amount);
+  const rows=list.map((t,i)=>{const b=batchSum(t);return `<tr><td><b>Đợt ${i+1}</b><br><small>${fmtDate(t.date)}</small></td><td>Thu ${money(b.inc)}<br>Chi ${money(b.exp)}</td><td style="text-align:right"><b>${money(t.total)}</b><br><small>đã chuyển ✅</small></td></tr>`;}).join('');
+  return `<div class="card" style="border:2px solid var(--primary)"><h3>Sổ chuyển tiền ${periodLabel(m)}</h3>
+  <table class="tbl"><tbody>${rows}<tr><td><b>Đợt ${n}</b><br><small>chưa chuyển</small></td><td>Thu chờ ${money(pin)}<br>Chi chờ ${money(pout)}</td><td style="text-align:right"><b>${money(pin-pout)}</b><br><small>còn lại</small></td></tr></tbody></table>
+  <p>Đã chuyển trong tháng: <b>${money(sum(list,t=>t.total))}</b><br>Đang chọn cho đợt ${n}: <b>${money(s.ti-s.to)}</b></p>
+  ${s.ti-s.to<0?'<p style="color:var(--red)">Chi đang nhiều hơn thu. Cứ để đó, khi có tiền phòng sẽ trừ vào.</p>':''}
+  <small>Đợt đã chuyển được giữ riêng. Khoản chi ghi thêm sau đó tự nằm ở đợt ${n}.</small></div>`;
+}
+const baseManage=VIEWS['chuyen-tien'];
+VIEWS['chuyen-tien']=function(){ const h=baseManage(), i=h.indexOf('<div class="card">'); return h.slice(0,i)+batchBoard()+h.slice(i); };
+const baseTables=reportTables;
+reportTables=function(edit){
+  const list=monthBatches(curP()); if(!list.length) return baseTables(edit);
+  const sel=(state.transfers||[]).find(t=>t.id===ui.batch);
+  return baseTables(edit)+`<h4>Đã chuyển trong ${periodLabel(curP())}</h4><table class="tbl pv-table compact"><tbody>${list.map((t,i)=>`<tr><td>Đợt ${i+1}${sel?.id===t.id?' (báo cáo này)':''}</td><td>${fmtDate(t.date)}</td><td style="text-align:right">${money(t.total)}</td></tr>`).join('')}<tr><td colspan="2"><b>Tổng đã chuyển</b></td><td style="text-align:right"><b>${money(sum(list,t=>t.total))}</b></td></tr></tbody></table>`;
+};
+const baseMark=markSent;
+markSent=function(){ const s=ownerSelection(); if(s.ti-s.to<0) return toast('Chi nhiều hơn thu, hãy chọn thêm phòng hoặc bỏ bớt khoản chi','err'); baseMark(); };
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
