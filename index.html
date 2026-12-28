@@ -182,6 +182,7 @@ input[type=checkbox]{width:auto;-webkit-appearance:checkbox;appearance:auto;tran
 .manage td{padding:4px 5px!important;vertical-align:middle;line-height:1.3}.manage td:first-child{width:28px}.manage td:last-child{width:24%}.manage small{font-size:11px}.manage input[data-rnote]{width:100%;min-width:0;padding:4px 6px}.manage .pick{padding:0;border:0;margin:0}.manage .tag{padding:1px 6px}
 .mini td{padding:3px 4px!important;font-size:12px;line-height:1.25;vertical-align:middle}.mini input[type=checkbox]{width:16px!important;height:16px!important;transform:none;margin:0}.mini .pick{padding:0;border:0;margin:0}
 textarea.rnote{width:100%;box-sizing:border-box;padding:4px 6px;font-size:13px;line-height:1.35;resize:vertical;overflow:hidden}.manage td:last-child{width:auto}.manage td[colspan]{width:100%}
+.dot{display:inline-block;padding:0 6px;border-radius:6px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dot1{background:#dbeafe;color:#1d4ed8}.dot2{background:#ffedd5;color:#c2410c}.dot3{background:#f3e8ff;color:#7e22ce}.dot4{background:#dcfce7;color:#15803d}.dot5{background:#fce7f3;color:#be185d}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -2534,7 +2535,7 @@ function saveTransfer(f){
 function historyCard(){
   const m=curP(), list=monthList(m);
   return `<div class="card"><h3>Giao dịch đã chuyển ${periodLabel(m)}</h3>${list.map(t=>{ const x=snapshot({...t});
-    return `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><b>Đợt ${batchNo(t)}</b> · ${fmtDate(t.date)} · <b>${money(t.total)}</b></summary>
+    return `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><b>Đợt ${batchNo(t)}</b> · ${fmtDate(t.date)} · <b>${money(t.total)}</b><br><small>${totalsText(t)}</small></summary>
     ${(t.parts||[]).map(p=>`<div><small>${esc(p)}</small></div>`).join('')}
     <table class="tbl mini"><tbody>${x.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.tenant)} <small>${esc(l.kind)}</small></td><td style="text-align:right">+${money(l.amount)}</td></tr>`).join('')}${x.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="text-align:right">−${money(o.amount)}</td></tr>`).join('')}</tbody></table>
     <button class="btn gray sm" data-action="openBatch" data-id="${t.id}">Báo cáo</button> <button class="btn gray sm" data-action="undoSent" data-id="${t.id}">Hoàn tác</button></details>`;}).join('')||'<p>Chưa có giao dịch.</p>'}</div>`;
@@ -2543,7 +2544,7 @@ batchBoard=function(){
   const m=curP(), list=monthList(m), d=ownerData(m), s=ownerSelection();
   const pin=sum(d.rooms,x=>x.amt), pout=sum(d.outs,p=>p.amount);
   return `<div class="card" style="border:2px solid var(--primary)"><h3>Sổ chuyển tiền ${periodLabel(m)}</h3>
-  <p>${list.map(t=>`Đợt ${batchNo(t)}: <b>${money(t.total)}</b> ✅`).join('<br>')||'Chưa chuyển đợt nào.'}</p>
+  <p>${list.map(t=>`Đợt ${batchNo(t)}: ${totalsText(t)} · Đã chuyển <b>${money(t.total)}</b> ✅`).join('<br>')||'Chưa chuyển đợt nào.'}</p>
   <p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b><br>Còn chờ: thu ${money(pin)} − chi ${money(pout)} = <b>${money(pin-pout)}</b><br>Đang chọn: <b>${money(s.ti-s.to)}</b></p></div>`;
 };
 const prevManage=VIEWS['chuyen-tien'];
@@ -2628,13 +2629,13 @@ reportTables=function(edit){
   const rooms=edit
     ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Ngày TT ${x.due}</small>`:''}</td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr><tr><td colspan="2">${noteArea(x.r)}</td></tr>`).join('')).join('')
     : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
-  const sent=list.length?`<h4>Đã chuyển trong ${periodLabel(curP())}</h4>${list.map(t=>`<div style="border-bottom:1px solid var(--line);padding:4px 0">Đợt ${batchNo(t)} · ${fmtDate(t.date)} · <b>${money(t.total)}</b>${t.note?' · '+esc(t.note):''}${edit?`<div>${batchButtons(t)}</div>`:''}</div>`).join('')}<p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b></p>`:'';
+  const sent=list.length?`<h4>Đã chuyển trong ${periodLabel(curP())}</h4>${list.map(t=>`<div style="border-bottom:1px solid var(--line);padding:4px 0">Đợt ${batchNo(t)} · ${fmtDate(t.date)}<br>${totalsText(t)} · Đã chuyển <b>${money(t.total)}</b>${t.note?' · '+esc(t.note):''}${edit?`<div>${batchButtons(t)}</div>`:''}</div>`).join('')}<p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b></p>`:'';
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b></p>
   <h4>Chi tiết chi</h4><table class="tbl pv-table compact"><tbody>${outs}</tbody></table><h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>${sent}`;
 };
 shareReport=function(){
   const d=reportData();
-  shareText([d.title,`Tổng thu: ${money(d.inc)}`,`Tổng chi: ${money(d.exp)}`,`Còn lại: ${money(d.inc-d.exp)}`,`Đã chuyển: ${money(d.sent)}`,'','CHI TIẾT CHI:',...d.outs.map(o=>`- ${o.label}: ${money(o.amount)} (${o.mark})`),
+  shareText([d.title,`Tổng thu: ${money(d.inc)}`,`Tổng chi: ${money(d.exp)}`,`Còn lại: ${money(d.inc-d.exp)}`,`Đã chuyển: ${money(d.sent)}`,...monthList(curP()).map(t=>`Đợt ${batchNo(t)} (${fmtDate(t.date)}): ${totalsText(t)} · chuyển ${money(t.total)}`),'','CHI TIẾT CHI:',...d.outs.map(o=>`- ${o.label}: ${money(o.amount)} (${o.mark})`),
     ...d.clusters.flatMap(c=>['',c.name.toUpperCase(),...c.rooms.map(x=>`- ${x.r.code} (${x.tenant}): ${x.status}${x.shown?' '+x.shown:''}${x.due?' · ngày thanh toán '+x.due:''}${x.r.ownerNote?' · '+x.r.ownerNote:''}`)])].join('\n'));
 };
 const baseReport=VIEWS['bao-cao'];
@@ -2654,7 +2655,7 @@ const reportSent=()=>monthList(curP()).flatMap(t=>snapshot({...t}).lines);
 historyCard=function(){
   const m=curP(), list=monthList(m);
   return `<div class="card"><h3>Giao dịch đã chuyển ${periodLabel(m)}</h3>${list.map(t=>{ const x=snapshot({...t});
-    return `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><b>Đợt ${batchNo(t)}</b> · ${fmtDate(t.date)} · <b>${money(t.total)}</b></summary>
+    return `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><b>Đợt ${batchNo(t)}</b> · ${fmtDate(t.date)} · <b>${money(t.total)}</b><br><small>${totalsText(t)}</small></summary>
     ${(t.parts||[]).map(p=>`<div><small>${esc(p)}</small></div>`).join('')}
     <table class="tbl mini"><tbody>${x.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.tenant)} <small>${esc(l.kind)}</small></td><td style="text-align:right">+${money(l.amount)}</td></tr>`).join('')}${x.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="text-align:right">−${money(o.amount)}</td></tr>`).join('')}</tbody></table>
     <button class="btn gray sm" data-action="openBatch" data-id="${t.id}">Báo cáo</button> ${batchButtons(t)}</details>`;}).join('')||'<p>Chưa có giao dịch.</p>'}</div>`;
@@ -2770,6 +2771,19 @@ reportData=function(){
   }));
   return d;
 };
+</script>
+<script>/* ---------- màu theo đợt + tổng thu chi từng đợt ---------- */
+function batchTotals(t){ const x=snapshot({...t}); return {inc:sum(x.lines,l=>l.amount),exp:sum(x.outs,o=>o.amount)}; }
+const totalsText=t=>{ const b=batchTotals(t); return `Thu ${money(b.inc)} · Chi ${money(b.exp)}`; };
+function paintBatches(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), list=[];
+  while(w.nextNode()){ const n=w.currentNode; if(/Đợt \d+/.test(n.nodeValue) && !n.parentElement.closest('.dot,option,select,textarea,button')) list.push(n); }
+  list.forEach(n=>{ const f=document.createDocumentFragment();
+    n.nodeValue.split(/(Đợt \d+)/).forEach(p=>{ const m=p.match(/^Đợt (\d+)$/); if(!m) return f.append(p);
+      const s=document.createElement('span'); s.className='dot dot'+((Number(m[1])-1)%5+1); s.textContent=p; f.append(s); });
+    n.replaceWith(f); });
+}
+['view','printRoot','modalRoot'].forEach(id=>{ const el=document.getElementById(id); if(el) new MutationObserver(()=>paintBatches(el)).observe(el,{childList:true,subtree:true}); });
 </script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
