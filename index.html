@@ -680,7 +680,7 @@ function printInvoice(inv){
     Mã KH thanh toán: ${codes.map(x=>`${x.n} ${esc(x.v)}`).join(' · ')||'—'}</p>
     <table class="pv-table"><thead><tr><th>Khoản mục</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="pv-total">Tổng cộng: ${money(inv.total)} · Đã thu: ${money(inv.paid||0)} · Còn nợ: ${money(invoiceRemain(inv))}</p>
-    <p>Hạn đóng: ${fmtDate(inv.due)} · ${esc(state.settings.bank||'')}</p>
+    <p>Ngày thanh toán: ${fmtDate(inv.due)} · ${esc(state.settings.bank||'')}</p>
     <p style="margin-top:26px">Người lập phiếu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Người thu tiền</p>
   </div>`;
   window.print();
@@ -746,12 +746,12 @@ VIEWS['tong-quan'] = function(){
   </div>
   <div class="grid c2" style="margin-top:14px">
     <div class="card"><h3>⚠️ Cần lưu ý — Hoá đơn còn nợ</h3>
-      ${dues.length? `<div class="table-scroll"><table class="tbl"><thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Hạn</th><th style="text-align:right">Còn nợ</th></tr></thead><tbody>
+      ${dues.length? `<div class="table-scroll"><table class="tbl"><thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Ngày TT</th><th style="text-align:right">Còn nợ</th></tr></thead><tbody>
       ${dues.map(inv=>{const r=rmById(inv.roomId);const t=tnById(inv.tenantId);return `<tr><td>${inv.code}</td><td>${roomLabel(r)}</td><td>${esc(t?.name||'—')}</td><td>${fmtDate(inv.due)}</td><td style="text-align:right;color:var(--red);font-weight:700">${money(invoiceRemain(inv))}</td></tr>`}).join('')}
       </tbody></table></div>` : '<p style="color:var(--green)">Không còn hoá đơn nợ.</p>'}
     </div>
     <div class="card"><h3>📄 Hợp đồng sắp đến hạn</h3>
-      ${ending.length? `<table class="tbl"><tbody>${ending.map(c=>{const t=tnById(c.tenantId);const r=rmById(c.roomId);return `<tr><td>${esc(t?.name||'')}</td><td>${roomLabel(r)}</td><td>Hạn ${fmtDate(c.end)}</td></tr>`}).join('')}</tbody></table>` : '<p>Không có hợp đồng sắp hết hạn.</p>'}
+      ${ending.length? `<table class="tbl"><tbody>${ending.map(c=>{const t=tnById(c.tenantId);const r=rmById(c.roomId);return `<tr><td>${esc(t?.name||'')}</td><td>${roomLabel(r)}</td><td>Hết hạn ${fmtDate(c.end)}</td></tr>`}).join('')}</tbody></table>` : '<p>Không có hợp đồng sắp hết hạn.</p>'}
       <h3 style="margin-top:16px">🕒 Hoạt động gần đây</h3>
       ${state.audit.slice(0,5).map(a=>`<div style="font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line)"><b>${esc(a.user)}</b> ${esc(a.action)} ${esc(a.entity)} · <span style="color:var(--muted)">${a.ts}</span></div>`).join('')}
     </div>
@@ -931,7 +931,7 @@ VIEWS['hoa-don'] = function(){
     {key:'period',label:'Kỳ',options:periods.map(p=>({v:p,t:periodLabel(p)}))},
     {key:'status',label:'Trạng thái',options:Object.entries(INVOICE_STATUS).map(([v,o])=>({v,t:o.label}))}])}
   <div class="card"><div class="table-scroll"><table class="tbl">
-    <thead><tr><th>Mã / Kỳ</th><th>Phòng</th><th>Khách</th><th style="text-align:right">Tổng</th><th style="text-align:right">Đã thu</th><th style="text-align:right">Còn nợ</th><th>Hạn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+    <thead><tr><th>Mã / Kỳ</th><th>Phòng</th><th>Khách</th><th style="text-align:right">Tổng</th><th style="text-align:right">Đã thu</th><th style="text-align:right">Còn nợ</th><th>Ngày TT</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
     <tbody>${rows||'<tr><td colspan="9" style="text-align:center;color:var(--muted)">Chưa có hoá đơn.</td></tr>'}</tbody>
   </table></div></div>`;
 };
@@ -1055,7 +1055,7 @@ VIEWS['bao-cao'] = function(){
       </table></div></div>
   </div>
   <div class="card" style="margin-top:14px"><h3>🗂 Toàn bộ cụm · từng phòng (${state.rooms.length} phòng)</h3><div class="table-scroll"><table class="tbl">
-    <thead><tr><th>Cụm</th><th>Phòng</th><th>Loại cụm</th><th>Trạng thái</th><th style="text-align:right">Giá/tháng</th><th>Khách</th><th>Hạn thanh toán</th><th>Tình trạng thu</th><th style="text-align:right">Hoa hồng khách mới</th></tr></thead>
+    <thead><tr><th>Cụm</th><th>Phòng</th><th>Loại cụm</th><th>Trạng thái</th><th style="text-align:right">Giá/tháng</th><th>Khách</th><th>Ngày thanh toán</th><th>Tình trạng thu</th><th style="text-align:right">Hoa hồng khách mới</th></tr></thead>
     <tbody>${roomRows.map(x=>{
       const ist=x.inv?INVOICE_STATUS[invoiceStatus(x.inv)]:null;
       const comm = x.t && x.t.commission>0 ? `${money(x.t.commission)}<br><span style="color:var(--muted);font-size:11px">đã chi ${money(x.t.commissionPaidAmount||0)}</span>` : '—';
@@ -1101,7 +1101,7 @@ VIEWS['bao-cao'] = function(){
         <td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center">Không có khoản chi trong kỳ.</td></tr>'}</tbody>
     </table></div></div>
   <div class="card" style="margin-top:14px"><h3>📋 Danh sách công nợ</h3><div class="table-scroll"><table class="tbl">
-    <thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Kỳ</th><th>Hạn</th><th style="text-align:right">Còn nợ</th><th>Trạng thái</th></tr></thead>
+    <thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Kỳ</th><th>Ngày TT</th><th style="text-align:right">Còn nợ</th><th>Trạng thái</th></tr></thead>
     <tbody>${debtRows.map(d=>`<tr><td>${d.i.code}</td><td>${roomLabel(d.r)}</td><td>${esc(d.t?.name||'—')}</td>
       <td>${periodLabel(d.i.period)}</td><td>${fmtDate(d.i.due)}</td>
       <td style="text-align:right;color:var(--red);font-weight:700">${money(invoiceRemain(d.i))}</td>
@@ -1158,14 +1158,14 @@ VIEWS['cai-dat'] = function(){
         <label class="f">Mật khẩu mặc định<input name="pass" value="123456"></label>
         <div class="full" style="text-align:right"><button class="btn">Thêm tài khoản</button></div></form>`;
   }else{
-    const aRows=state.audit.slice(0,30).map(a=>`<tr><td>${a.ts}</td><td>${esc(a.user)}</td><td>${esc(a.action)}</td><td>${esc(a.entity)} ${esc(a.detail)}</td></tr>`).join('');
+    const aRows=state.audit.slice(0,30).map((a,i)=>`<tr><td>${a.ts}</td><td>${esc(a.user)}</td><td>${esc(a.action)}</td><td>${esc(a.entity)} ${esc(a.detail)}</td><td>${SESSION.role==='chu_tro'?`<button class="btn red sm" data-action="deleteLog" data-id="${i}">✕</button>`:''}</td></tr>`).join('');
     body=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
         <button class="btn green" data-action="exportJson">⬇ Sao lưu toàn bộ (JSON)</button>
         <label class="btn ghost" style="margin:0">⬆ Khôi phục từ file JSON<input type="file" accept=".json" data-action="importJsonFile" style="display:none"></label>
         
         </div>
       
-      <h3>Nhật ký thao tác (audit log)</h3>
+      <h3>Nhật ký thao tác</h3>${SESSION.role==='chu_tro'&&state.audit.length?'<button class="btn red sm" data-action="deleteLog" data-id="all">🗑 Xoá tất cả nhật ký</button>':''}
       <div class="table-scroll"><table class="tbl"><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th></tr></thead><tbody>${aRows}</tbody></table></div>`;
   }
   return `
@@ -1273,7 +1273,7 @@ function openCheckIn(roomId, presetId){
     <label class="f">Ngày hết hạn hợp đồng<input type="date" name="endDate" value="${plusMonths(todayISO(),12)}"></label>
     <label class="f">Tổng cọc thỏa thuận (₫)<input type="number" min="0" name="target" value="${r.deposit}"></label>
     <label class="f">Tiền cọc thu hôm nay (₫)<input type="number" min="0" name="deposit" value="${Math.max(0,(r.deposit||0)-(tnById(presetId)?.status==='dang_cho'?tnById(presetId).deposit||0:0))}"></label>
-    <label class="f">Hạn đóng tiền hằng tháng (ngày)<input type="number" name="dueDay" min="1" max="31" value="${state.settings.dueDay}"></label>
+    <label class="f">Ngày thanh toán tiền hằng tháng (ngày)<input type="number" name="dueDay" min="1" max="31" value="${state.settings.dueDay}"></label>
     <label class="f">Miễn phạt chậm (số ngày)<input type="number" name="lateFreeDays" min="0" value="${state.settings.lateFreeDays}"></label>
     <label class="f">Phạt chậm trả (%/tháng)<input type="number" step="0.1" name="lateRate" value="${state.settings.lateRate*100}"></label>
     <label class="f">Hẹn ngày đóng nốt cọc<input type="date" name="promise"></label>
@@ -1605,7 +1605,7 @@ function openInvoiceDetail(id){
     : 'Chưa gắn hợp đồng còn hiệu lực cho phòng này.';
   const readingRow=(x,unit,type)=>x?`<tr><td>${type}</td><td style="text-align:center">${x.old} → ${x.nw}</td><td style="text-align:center">${x.usage} ${unit}</td><td style="text-align:right">${money(x.amount)}</td></tr>`:'';
   openModal(`<h3>Hoá đơn ${inv.code} · ${periodLabel(inv.period)}</h3>
-  <p>Phòng: <b>${roomLabel(r)}</b> · Khách: <b>${esc(tn?.name||'—')}</b> · Hạn: ${fmtDate(inv.due)}
+  <p>Phòng: <b>${roomLabel(r)}</b> · Khách: <b>${esc(tn?.name||'—')}</b> · Ngày thanh toán: ${fmtDate(inv.due)}
   <br>Trạng thái: <span class="tag ${st.cls}">${st.label}</span>
   <br><span style="color:var(--muted);font-size:12.5px">${ruleTxt}</span></p>
   <table class="tbl"><thead><tr><th>Khoản mục</th><th style="text-align:center">SL</th><th style="text-align:right">Đơn giá</th><th style="text-align:right">Thành tiền</th></tr></thead>
@@ -1618,7 +1618,7 @@ function openInvoiceDetail(id){
   <p style="font-size:13px;margin:6px 0">${codes.map(x=>`${x.ic} <b>${x.n}</b>: ${esc(x.v)}`).join(' · ')||'Chưa khai mã khách hàng'}
   <br>🏦 ${esc(state.settings.bank||'Chưa nhập thông tin tài khoản nhận tiền')}</p>
   <div class="modal-foot"><button class="btn ghost" data-action="openEditInvoice" data-id="${inv.id}">✏️ Sửa giá / ghi chú</button>
-    <button class="btn ghost" data-action="printInvoice" data-id="${inv.id}">🖨 In hoá đơn</button>
+    <button class="btn ghost" data-action="printInvoice" data-id="${inv.id}">🖨 In Thông Báo</button> <button class="btn ghost" data-action="shareNotice" data-id="${inv.id}">📤 Gửi Thông Báo</button>
     ${invoiceRemain(inv)>0?'<button class="btn green" data-action="openPayInvoice" data-id="'+inv.id+'">Thu tiền</button>':''}
     ${(inv.paid||0)>0 && ['chu_tro','ke_toan'].includes(SESSION.role)?`<button class="btn orange" data-action="undoInvoicePayments" data-id="${inv.id}">↺ Hoàn các khoản thu</button>`:''}
     ${SESSION.role==='chu_tro'?`<button class="btn red" data-action="deleteInvoice" data-id="${inv.id}">Xoá hoá đơn</button>`:''}
@@ -1802,7 +1802,7 @@ function exportReportCsv(){
     ['Kết quả','Lợi nhuận','',fPer,sum(ins,p=>p.amount)-sum(outs,p=>p.amount)],
     ...state.invoices.filter(isOutstanding).map(i=>['Công nợ',i.code,clById(i.clusterId)?.name||'',i.due,invoiceRemain(i)]),
     ...state.rooms.map(r=>{const c=clById(r.clusterId);const t=state.tenants.find(x=>x.roomId===r.id&&x.status==='dang_o');const inv=latestInvoice(r.id);
-      return ['Phòng',roomLabel(r),`${c?.name||'—'} · ${CLUSTER_TYPES[c?.type]?.label||'—'} · ${ROOM_STATUS[r.status].label} · Khách:${t?.name||'—'} · Hạn:${inv?fmtDate(inv.due):'—'} · ${inv?INVOICE_STATUS[invoiceStatus(inv)].label:'—'}`,inv?inv.due:'',`Giá ${r.rent} · Hoa hồng ${t&&t.commission>0?t.commission:0}`];})
+      return ['Phòng',roomLabel(r),`${c?.name||'—'} · ${CLUSTER_TYPES[c?.type]?.label||'—'} · ${ROOM_STATUS[r.status].label} · Khách:${t?.name||'—'} · Ngày thanh toán:${inv?fmtDate(inv.due):'—'} · ${inv?INVOICE_STATUS[invoiceStatus(inv)].label:'—'}`,inv?inv.due:'',`Giá ${r.rent} · Hoa hồng ${t&&t.commission>0?t.commission:0}`];})
   ];
   exportCSV(`bao-cao-${fPer}.csv`, rows[0], rows.slice(1));
 }
@@ -1862,7 +1862,7 @@ function exportReportPdf(){
       ${clusterRows.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.type}</td><td>${c.total}</td><td>${c.oc}</td><td style="text-align:right">${money(c.ti)}</td><td style="text-align:right">${money(c.to)}</td><td style="text-align:right">${money(c.loai)}</td></tr>`).join('')}
     </tbody></table>
     <p style="font-weight:700;margin-top:14px">3.1 Danh sách cụm và từng phòng (${state.rooms.length} phòng)</p>
-    <table class="pv-table"><thead><tr><th>Cụm</th><th>Phòng</th><th>Loại</th><th>Trạng thái</th><th style="text-align:right">Giá/tháng</th><th>Khách</th><th>Hạn thanh toán</th><th>Tình trạng thu</th><th style="text-align:right">Hoa hồng</th></tr></thead><tbody>
+    <table class="pv-table"><thead><tr><th>Cụm</th><th>Phòng</th><th>Loại</th><th>Trạng thái</th><th style="text-align:right">Giá/tháng</th><th>Khách</th><th>Ngày thanh toán</th><th>Tình trạng thu</th><th style="text-align:right">Hoa hồng</th></tr></thead><tbody>
       ${roomPdf.map(x=>`<tr><td>${esc(x.cluster)}</td><td>${x.code}</td><td>${x.type}</td><td>${x.status}</td><td style="text-align:right">${money(x.rent)}</td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.st}</td><td style="text-align:right">${x.comm}</td></tr>`).join('')}
     </tbody></table>
     <p style="font-weight:700;margin-top:14px">4. Biến động khách trong kỳ</p>
@@ -1875,7 +1875,7 @@ function exportReportPdf(){
       ${outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${(CHI_CATS.find(c=>c.v===p.category)||{}).n||p.category}</td><td>${esc(p.payee||'—')}</td><td>${esc(p.note||'')}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td colspan="5">Không có khoản chi trong kỳ.</td></tr>'}
     </tbody></table>
     <p style="font-weight:700;margin-top:14px">6. Chi tiết công nợ</p>
-    <table class="pv-table"><thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Hạn</th><th style="text-align:right">Còn nợ</th></tr></thead><tbody>
+    <table class="pv-table"><thead><tr><th>Mã HĐ</th><th>Phòng</th><th>Khách</th><th>Ngày TT</th><th style="text-align:right">Còn nợ</th></tr></thead><tbody>
       ${debtRows.map(i=>{const r=rmById(i.roomId);const t=tnById(i.tenantId);return `<tr><td>${i.code}</td><td>${roomLabel(r)}</td><td>${esc(t?.name||'—')}</td><td>${fmtDate(i.due)}</td><td style="text-align:right">${money(invoiceRemain(i))}</td></tr>`;}).join('')||'<tr><td colspan="5">Không có công nợ.</td></tr>'}
     </tbody></table>
     <p style="margin-top:26px;text-align:right">Người lập báo cáo: ..................................</p>
@@ -2034,7 +2034,7 @@ function openEditContract(id){
   <label class="f">Ngày hết hạn<input type="date" name="end" required value="${c.end}"></label>
   <label class="f">Giá thuê/tháng (₫)<input type="number" min="0" name="rent" value="${c.rent}"></label>
   <label class="f">Tiền cọc theo hợp đồng (₫)<input type="number" min="0" name="deposit" value="${c.deposit}"></label>
-  <label class="f">Hạn đóng (ngày)<input type="number" min="1" max="31" name="dueDay" value="${c.dueDay||state.settings.dueDay}"></label>
+  <label class="f">Ngày thanh toán (ngày)<input type="number" min="1" max="31" name="dueDay" value="${c.dueDay||state.settings.dueDay}"></label>
   <label class="f">Khách trả tiền<select name="paySchedule"><option value="dau_thang">Đầu tháng</option><option value="cuoi_thang" ${c.paySchedule==='cuoi_thang'?'selected':''}>Cuối tháng</option></select></label>
   <label class="f full">Ghi chú<textarea name="note" rows="2">${esc(c.note||'')}</textarea></label>
   <div class="full" style="font-size:12px;color:var(--muted)">Giá mới áp dụng cho hoá đơn tạo sau này. Đổi tiền cọc ở đây không tự ghi phiếu thu/chi phần chênh lệch.</div>
@@ -2225,7 +2225,7 @@ const dueOf=(r,per)=>{
   return `${per}-${String(day).padStart(2,'0')}`;
 };
 const noteBox=id=>{ const r=rmById(id); return r?`<textarea data-rnote="${r.id}" rows="2" placeholder="Ghi chú cho chủ xem" style="width:100%;min-width:130px">${esc(r.ownerNote||'')}</textarea>`:''; };
-const dueText=id=>{ const r=rmById(id); return r&&r.status==='dang_thue'?`<br><small>Hạn: ${fmtDate(dueOf(r,curP()))}</small>`:''; };
+let dueText=id=>{ const r=rmById(id); return r&&r.status==='dang_thue'?`<br><small>Ngày thanh toán: ${fmtDate(dueOf(r,curP()))}</small>`:''; };
 const orphan=p=>p.tenantId&&!tnById(p.tenantId);
 function cleanOrphans(){
   const a=state.paymentsIn.filter(orphan), b=state.paymentsOut.filter(orphan);
@@ -2269,7 +2269,7 @@ function reportTables(edit){
   const d=reportData(), memo=state.ownerNotes?.[curP()];
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b><br>Tổng chi: <b>${money(d.exp)}</b><br>Còn lại: <b>${money(d.inc-d.exp)}</b></p>${memo?`<p>📝 ${esc(memo)}</p>`:''}
   <h3>Chi tiết chi</h3><table class="tbl pv-table"><tbody>${d.outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>'}</tbody></table>
-  <h3>Phòng</h3><table class="tbl pv-table"><tbody>${d.rooms.map(x=>`<tr><td><b>${esc(x.name)}</b><br>${esc(x.tenant)}${dueLine(x.id)?`<br><small>Hạn: ${dueLine(x.id)}</small>`:''}</td><td>${x.status}<br><b>${money(x.amt)}</b></td><td>${edit?noteBox(x.id):esc(rmById(x.id)?.ownerNote||'')}</td></tr>`).join('')||'<tr><td>Chưa chọn phòng nào. Vào trang Quản Lý để tích chọn.</td></tr>'}</tbody></table>`;
+  <h3>Phòng</h3><table class="tbl pv-table"><tbody>${d.rooms.map(x=>`<tr><td><b>${esc(x.name)}</b><br>${esc(x.tenant)}${dueLine(x.id)?`<br><small>Ngày thanh toán: ${dueLine(x.id)}</small>`:''}</td><td>${x.status}<br><b>${money(x.amt)}</b></td><td>${edit?noteBox(x.id):esc(rmById(x.id)?.ownerNote||'')}</td></tr>`).join('')||'<tr><td>Chưa chọn phòng nào. Vào trang Quản Lý để tích chọn.</td></tr>'}</tbody></table>`;
 }
 VIEWS['bao-cao']=function(){
   return `<div class="page-head"><h2>📈 Báo cáo</h2><div class="spacer"></div><input type="month" data-per value="${curP()}" style="width:170px"></div>
@@ -2280,7 +2280,7 @@ function shareReport(){
   const d=reportData(), memo=state.ownerNotes?.[curP()];
   if(!d.rooms.length&&!d.outs.length) return toast('Chưa chọn phòng hay khoản chi nào','err');
   shareText([d.title,`Tổng thu: ${money(d.inc)}`,`Tổng chi: ${money(d.exp)}`,`Còn lại: ${money(d.inc-d.exp)}`,...(memo?['Ghi chú: '+memo]:[]),'','CHI TIẾT CHI:',...d.outs.map(p=>`- ${payLabel(p)}: ${money(p.amount)}`),'','PHÒNG:',
-    ...d.rooms.map(x=>`- ${x.name}${x.tenant?' ('+x.tenant+')':''}: ${money(x.amt)} · ${x.status}${dueLine(x.id)?' · hạn '+dueLine(x.id):''}${rmById(x.id)?.ownerNote?' · '+rmById(x.id).ownerNote:''}`)].join('\n'));
+    ...d.rooms.map(x=>`- ${x.name}${x.tenant?' ('+x.tenant+')':''}: ${money(x.amt)} · ${x.status}${dueLine(x.id)?' · ngày thanh toán '+dueLine(x.id):''}${rmById(x.id)?.ownerNote?' · '+rmById(x.id).ownerNote:''}`)].join('\n'));
 }
 function printReport(){ document.getElementById('printRoot').innerHTML=`<div class="pv-box">${reportTables(false)}</div>`; window.print(); }
 
@@ -2298,7 +2298,7 @@ function dueReminders(){
 }
 function reminderCard(){
   const l=dueReminders(); if(!l.length) return '';
-  return `<div class="card" style="border:2px solid var(--orange)"><h3>🔔 Tới hạn, cần lập hoá đơn (${l.length})</h3>${l.map(x=>`<p><b>${esc(roomLabel(x.r))}</b> · ${esc(tenantOf(x.r)?.name||'')}<br>Hạn ${fmtDate(x.due)} · ${x.days<0?`quá ${-x.days} ngày`:x.days===0?'hôm nay':`còn ${x.days} ngày`} <button class="btn sm" data-action="makeInvoice" data-id="${x.r.id}" data-per="${x.per}">Lập hoá đơn</button></p>`).join('')}</div>`;
+  return `<div class="card" style="border:2px solid var(--orange)"><h3>🔔 Tới hạn, cần lập hoá đơn (${l.length})</h3>${l.map(x=>`<p><b>${esc(roomLabel(x.r))}</b> · ${esc(tenantOf(x.r)?.name||'')}<br>Ngày thanh toán ${fmtDate(x.due)} · ${x.days<0?`quá ${-x.days} ngày`:x.days===0?'hôm nay':`còn ${x.days} ngày`} <button class="btn sm" data-action="makeInvoice" data-id="${x.r.id}" data-per="${x.per}">Lập hoá đơn</button></p>`).join('')}</div>`;
 }
 function makeInvoice(room,per){
   if(!state.readings.some(x=>x.roomId===room&&x.period===per) && !confirm('Phòng này chưa ghi chỉ số điện nước kỳ '+periodLabel(per)+'. Vẫn lập hoá đơn KHÔNG có tiền điện nước?')) return;
@@ -2327,12 +2327,12 @@ function reportTables(edit){
   const d=reportData();
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b>${d.other?` (gồm thu khác ${money(d.other)})`:''}<br>Tổng chi: <b>${money(d.exp)}</b><br>Còn lại: <b>${money(d.inc-d.exp)}</b></p>
   <h3>Chi tiết chi</h3><table class="tbl pv-table"><tbody>${d.outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>'}</tbody></table>
-  ${d.clusters.map(c=>`<h3>${esc(c.name)}</h3><table class="tbl pv-table stack"><tbody>${c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b><br>${esc(x.tenant)}${x.due?`<br><small>Hạn: ${x.due}</small>`:''}</td><td>${x.status}${x.amt?`<br><b>${money(x.amt)}</b>`:''}</td><td>${edit?noteBox(x.r.id):esc(x.r.ownerNote||'')}</td></tr>`).join('')||'<tr><td>Chưa có phòng.</td></tr>'}</tbody></table>`).join('')}`;
+  ${d.clusters.map(c=>`<h3>${esc(c.name)}</h3><table class="tbl pv-table stack"><tbody>${c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b><br>${esc(x.tenant)}${x.due?`<br><small>Ngày thanh toán: ${x.due}</small>`:''}</td><td>${x.status}${x.amt?`<br><b>${money(x.amt)}</b>`:''}</td><td>${edit?noteBox(x.r.id):esc(x.r.ownerNote||'')}</td></tr>`).join('')||'<tr><td>Chưa có phòng.</td></tr>'}</tbody></table>`).join('')}`;
 }
 function shareReport(){
   const d=reportData();
   shareText([d.title,`Tổng thu: ${money(d.inc)}`,`Tổng chi: ${money(d.exp)}`,`Còn lại: ${money(d.inc-d.exp)}`,'','CHI TIẾT CHI:',...d.outs.map(p=>`- ${payLabel(p)}: ${money(p.amount)}`),
-    ...d.clusters.flatMap(c=>['',c.name.toUpperCase(),...c.rooms.map(x=>`- ${x.r.code} (${x.tenant}): ${x.status}${x.amt?' '+money(x.amt):''}${x.due?' · hạn '+x.due:''}${x.r.ownerNote?' · '+x.r.ownerNote:''}`)])].join('\n'));
+    ...d.clusters.flatMap(c=>['',c.name.toUpperCase(),...c.rooms.map(x=>`- ${x.r.code} (${x.tenant}): ${x.status}${x.amt?' '+money(x.amt):''}${x.due?' · ngày thanh toán '+x.due:''}${x.r.ownerNote?' · '+x.r.ownerNote:''}`)])].join('\n'));
 }
 
 /* ---------- cọc nhiều đợt ---------- */
@@ -2409,8 +2409,8 @@ function reportTables(edit){
   const outs=`<table class="tbl pv-table compact"><tbody>${d.outs.map(p=>`<tr><td>${fmtDate(p.date)}</td><td>${esc(outLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>'}</tbody></table>`;
   const head=(c,n)=>`<tr><th colspan="${n}" style="text-align:left">${esc(c.name)}</th></tr>`;
   const rooms=edit
-    ? d.clusters.map(c=>head(c,3)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Hạn ${x.due}</small>`:''}</td><td>${x.status}${x.amt?`<br><b>${money(x.amt)}</b>`:''}</td><td><input data-rnote="${x.r.id}" value="${esc(x.r.ownerNote||'')}" placeholder="Ghi chú" style="min-width:80px;padding:3px 6px"></td></tr>`).join('')).join('')
-    : `<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Hạn</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>`+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.amt?money(x.amt):''}</td><td>${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
+    ? d.clusters.map(c=>head(c,3)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Ngày TT ${x.due}</small>`:''}</td><td>${x.status}${x.amt?`<br><b>${money(x.amt)}</b>`:''}</td><td><input data-rnote="${x.r.id}" value="${esc(x.r.ownerNote||'')}" placeholder="Ghi chú" style="min-width:80px;padding:3px 6px"></td></tr>`).join('')).join('')
+    : `<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>`+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.amt?money(x.amt):''}</td><td>${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b>${d.other?` (thu gồm khoản khác ${money(d.other)})`:''}</p>
   <h4>Chi tiết chi</h4>${outs}<h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>`;
 }
@@ -2483,13 +2483,13 @@ dueReminders=()=>baseReminders().filter(x=>!state.hidden?.[x.r.id+x.per]);
 reminderCard=function(){
   const l=dueReminders(), hid=Object.keys(state.hidden||{}).length;
   if(!l.length) return hid?`<div class="card"><button class="btn gray sm" data-action="showReminders">Hiện lại ${hid} nhắc hạn đã xoá</button></div>`:'';
-  return `<div class="card" style="border:2px solid var(--orange)"><h3>🔔 Tới hạn, cần lập hoá đơn (${l.length})</h3>${l.map(x=>`<p><b>${esc(roomLabel(x.r))}</b> · ${esc(tenantOf(x.r)?.name||'')}<br>Hạn ${fmtDate(x.due)} · ${x.days<0?`quá ${-x.days} ngày`:x.days===0?'hôm nay':`còn ${x.days} ngày`} <button class="btn sm" data-action="makeInvoice" data-id="${x.r.id}" data-per="${x.per}">Lập hoá đơn</button> <button class="btn gray sm" data-action="hideReminder" data-id="${x.r.id}" data-per="${x.per}">✕ Xoá</button></p>`).join('')}
+  return `<div class="card" style="border:2px solid var(--orange)"><h3>🔔 Tới hạn, cần lập hoá đơn (${l.length})</h3>${l.map(x=>`<p><b>${esc(roomLabel(x.r))}</b> · ${esc(tenantOf(x.r)?.name||'')}<br>Ngày thanh toán ${fmtDate(x.due)} · ${x.days<0?`quá ${-x.days} ngày`:x.days===0?'hôm nay':`còn ${x.days} ngày`} <button class="btn sm" data-action="makeInvoice" data-id="${x.r.id}" data-per="${x.per}">Lập hoá đơn</button> <button class="btn gray sm" data-action="hideReminder" data-id="${x.r.id}" data-per="${x.per}">✕ Xoá</button></p>`).join('')}
   ${hid?`<button class="btn gray sm" data-action="showReminders">Hiện lại ${hid} mục đã xoá</button>`:''}</div>`;
 };
 /* ---------- Quản Lý: dòng gọn ---------- */
 manageRows=function(d,chk){
   const row=x=>{ const r=rmById(x.key);
-    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Hạn ${fmtDate(nextDue(r)).slice(0,5)}`:''}${x.ids.length?` · <b>${money(x.amt)}</b>`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td>
+    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP())).slice(0,5)}`:''}${x.ids.length?` · <b>${money(x.amt)}</b>`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td>
     <td>${r?`<input data-rnote="${r.id}" value="${esc(r.ownerNote||'')}" placeholder="Ghi chú">`:''}</td></tr>`; };
   const head=t=>`<tr><td colspan="3" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
   return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="3">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
@@ -2625,8 +2625,8 @@ reportTables=function(edit){
   const outs=d.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)} <small>${o.mark}</small></td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>';
   const head=(c,n)=>`<tr><th colspan="${n}" style="text-align:left">${esc(c.name)}</th></tr>`;
   const rooms=edit
-    ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Hạn ${x.due}</small>`:''}</td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr><tr><td colspan="2">${noteArea(x.r)}</td></tr>`).join('')).join('')
-    : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Hạn</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
+    ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Ngày TT ${x.due}</small>`:''}</td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr><tr><td colspan="2">${noteArea(x.r)}</td></tr>`).join('')).join('')
+    : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
   const sent=list.length?`<h4>Đã chuyển trong ${periodLabel(curP())}</h4>${list.map(t=>`<div style="border-bottom:1px solid var(--line);padding:4px 0">Đợt ${batchNo(t)} · ${fmtDate(t.date)} · <b>${money(t.total)}</b>${t.note?' · '+esc(t.note):''}${edit?`<div>${batchButtons(t)}</div>`:''}</div>`).join('')}<p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b></p>`:'';
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b></p>
   <h4>Chi tiết chi</h4><table class="tbl pv-table compact"><tbody>${outs}</tbody></table><h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>${sent}`;
@@ -2634,7 +2634,7 @@ reportTables=function(edit){
 shareReport=function(){
   const d=reportData();
   shareText([d.title,`Tổng thu: ${money(d.inc)}`,`Tổng chi: ${money(d.exp)}`,`Còn lại: ${money(d.inc-d.exp)}`,`Đã chuyển: ${money(d.sent)}`,'','CHI TIẾT CHI:',...d.outs.map(o=>`- ${o.label}: ${money(o.amount)} (${o.mark})`),
-    ...d.clusters.flatMap(c=>['',c.name.toUpperCase(),...c.rooms.map(x=>`- ${x.r.code} (${x.tenant}): ${x.status}${x.shown?' '+x.shown:''}${x.due?' · hạn '+x.due:''}${x.r.ownerNote?' · '+x.r.ownerNote:''}`)])].join('\n'));
+    ...d.clusters.flatMap(c=>['',c.name.toUpperCase(),...c.rooms.map(x=>`- ${x.r.code} (${x.tenant}): ${x.status}${x.shown?' '+x.shown:''}${x.due?' · ngày thanh toán '+x.due:''}${x.r.ownerNote?' · '+x.r.ownerNote:''}`)])].join('\n'));
 };
 const baseReport=VIEWS['bao-cao'];
 VIEWS['bao-cao']=function(){ return baseReport().replace('>Phòng đang tích chọn<','>Cả tháng (đã chuyển + đang chọn)<').replace(/<option value="([^"]+)"[^>]*>Đợt [^<]*<\/option>/g,(m,id)=>{ const t=(state.transfers||[]).find(x=>x.id===id); return !t||t.deleted?'':m; }); };
@@ -2644,7 +2644,7 @@ manageRows=function(d,chk){
   const month=reportSent();
   const row=x=>{ const r=rmById(x.key), got=month.filter(l=>r&&(l.roomId?l.roomId===r.id:l.name===roomLabel(r)));
     const paid=sum(got,l=>l.amount), covered=x.status==='Đã đóng'&&r;
-    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Hạn ${fmtDate(nextDue(r))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td></tr>
+    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP()))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td></tr>
     ${r?`<tr><td colspan="2">${noteArea(r)}</td></tr>`:''}`; };
   const head=t=>`<tr><td colspan="2" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
   return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="2">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
@@ -2681,6 +2681,67 @@ for(const [name,q] of [['deletePaymentIn','Xoá phiếu thu này?'],['deletePaym
 }
 const baseImport=importJsonFile;
 importJsonFile=input=>{ if(confirm('Khôi phục từ file sẽ THAY TOÀN BỘ dữ liệu hiện tại. Tiếp tục?')) baseImport(input); else input.value=''; };
+</script>
+<script>/* ---------- ngày thanh toán của tháng đang xem ---------- */
+nextDue=r=>dueOf(r,curP());
+function payState(r,per){
+  const ct=actCt(r.id); if(r.status!=='dang_thue') return null;
+  if(ct&&ct.start.slice(0,7)>per) return null;
+  const inv=state.invoices.find(i=>i.roomId===r.id&&i.period===per&&!i.cancelled);
+  const direct=sum(state.paymentsIn.filter(p=>!p.invoiceId&&p.category==='tien_phong'&&p.roomId===r.id&&p.date.startsWith(per)&&(!ct||p.tenantId===ct.tenantId)),p=>p.amount);
+  const signed=ct&&ct.start.slice(0,7)===per;
+  const paid=coveredTo(r.id)>=per || (inv?invoiceRemain(inv)<=0:direct>0&&direct>=(ct?.rent??r.rent));
+  const date=signed&&!inv?ct.start:dueOf(r,per);
+  if(paid) return {text:'Đã thanh toán',cls:'da_thanh_toan',date};
+  return date>=today()?{text:'Chờ thanh toán',cls:'mot_phan',date}:{text:'Chưa thanh toán',cls:'qua_han',date};
+}
+const payDate=(r,per)=>payState(r,per)?.date||'';
+
+/* ---------- Thông Báo gửi khách ---------- */
+function noticeData(inv){
+  const old=state.invoices.filter(i=>i.id!==inv.id&&!i.cancelled&&i.roomId===inv.roomId&&i.tenantId===inv.tenantId&&i.period<inv.period&&invoiceRemain(i)>0);
+  const total=sum(inv.items,x=>x.amount), paid=inv.paid||0, debt=sum(old,invoiceRemain);
+  return {old,total,paid,debt,due:Math.max(0,total-paid)+debt};
+}
+printInvoice=function(inv){
+  const room=rmById(inv.roomId), tn=tnById(inv.tenantId), n=noticeData(inv), codes=roomCodeItems(room);
+  const rows=inv.items.map(it=>`<tr><td>${esc(it.name)}${meterInfo(inv,it)}</td><td style="text-align:center">${it.qty}</td><td style="text-align:right">${money(it.price)}</td><td style="text-align:right">${money(it.amount)}</td></tr>`).join('');
+  document.getElementById('printRoot').innerHTML=`<div class="pv-box">
+    <div class="pv-head"><div><b>${esc(state.settings.companyName)}</b><br>${esc(state.settings.address)}<br>ĐT: ${esc(state.settings.phone)}</div>
+    <div style="text-align:right"><b>THÔNG BÁO TIỀN PHÒNG</b><br>${periodLabel(inv.period)}</div></div>
+    <p>Khách thuê: <b>${esc(tn?.name||'')}</b><br>Phòng: <b>${roomLabel(room)}</b>${codes.length?'<br>Mã KH thanh toán: '+codes.map(x=>`${x.n} ${esc(x.v)}`).join(' · '):''}</p>
+    <table class="pv-table"><thead><tr><th>Khoản mục</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="pv-total">Tiền kỳ này: ${money(n.total)}${n.paid?' · Đã thanh toán: '+money(n.paid):''}</p>
+    ${n.debt?`<p>Nợ cũ: <b>${money(n.debt)}</b> (${n.old.map(i=>periodLabel(i.period)).join(', ')})</p>`:''}
+    <p class="pv-total">Số tiền cần thanh toán: ${money(n.due)}</p>
+    <p>Ngày thanh toán: ${fmtDate(inv.due)} · ${esc(state.settings.bank||'')}</p>${inv.note?`<p>Ghi chú: ${esc(inv.note)}</p>`:''}
+  </div>`;
+  window.print();
+};
+function shareNotice(id){
+  const inv=state.invoices.find(i=>i.id===id), n=noticeData(inv), r=rmById(inv.roomId);
+  shareText([`THÔNG BÁO TIỀN PHÒNG ${periodLabel(inv.period)}`,`Phòng: ${roomLabel(r)}`,`Khách: ${tnById(inv.tenantId)?.name||''}`,'',
+    ...inv.items.map(it=>`- ${it.name}: ${money(it.amount)}${meterInfo(inv,it).replace(/<br><small>/,' (').replace('</small>',')')}`),'',
+    `Tiền kỳ này: ${money(n.total)}`,...(n.paid?[`Đã thanh toán: ${money(n.paid)}`]:[]),...(n.debt?[`Nợ cũ: ${money(n.debt)}`]:[]),`SỐ TIỀN CẦN THANH TOÁN: ${money(n.due)}`,`Ngày thanh toán: ${fmtDate(inv.due)}`,...(state.settings.bank?[state.settings.bank]:[]),...(inv.note?['Ghi chú: '+inv.note]:[])].join('\n'));
+}
+
+/* ---------- trạng thái thanh toán ở Quản Lý và Báo cáo ---------- */
+const ownerPrev=ownerData;
+ownerData=function(per){ const d=ownerPrev(per); d.rooms.forEach(x=>{ const r=rmById(x.key); if(!r) return; const p=payState(r,per);
+  if(p){ x.status=p.text; x.cls=p.cls; } else if(r.status!=='dang_thue'){ x.status=ROOM_STATUS[r.status].label; x.cls=''; } else { x.status='Chưa vào ở'; x.cls=''; } }); return d; };
+const reportPrev=reportData;
+reportData=function(){ const d=reportPrev(), per=curP(), info=Object.fromEntries(ownerData(per).rooms.map(x=>[x.key,x]));
+  d.clusters.forEach(c=>c.rooms.forEach(x=>{ const p=payState(x.r,per), i=info[x.r.id];
+    const sentAmt=x.status.startsWith('Đã chuyển'), now=x.status==='Chuyển đợt này', pending=i?.ids.length;
+    const move=sentAmt?x.status:now?'Chuyển đợt này':pending?'Chưa chuyển':'';
+    x.status=[i?.status||'',move].filter(Boolean).join(' · ');
+    x.shown=x.amt?money(x.amt):pending?money(i.amt):p?.text==='Đã thanh toán'?money(actCt(x.r.id)?.rent??x.r.rent)+' (giá phòng)':'';
+    x.due=p?fmtDate(p.date):''; }));
+  return d; };
+dueText=id=>{ const r=rmById(id), p=r&&payState(r,curP()); return p?`<br><small>Ngày thanh toán: ${fmtDate(p.date)}</small>`:''; };
+
+/* ---------- nhật ký: xoá ---------- */
+function deleteLog(i){ if(SESSION.role!=='chu_tro') return; if(i==='all'){ if(!confirm('Xoá toàn bộ nhật ký thao tác? Không lấy lại được.')) return; state.audit=[]; } else state.audit.splice(Number(i),1); save(); render(); }
 </script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
@@ -2720,6 +2781,8 @@ function runAction(ds, el){
     case 'showReminders': state.hidden={}; save(); return render();
     case 'editBatch': return openEditBatch(ds.id);
     case 'deleteBatch': return deleteBatch(ds.id);
+    case 'deleteLog': return deleteLog(ds.id);
+    case 'shareNotice': return shareNotice(ds.id);
     case 'openPayInvoice': return openPayInvoice(ds.id);
     case 'undoInvoicePayments': return undoInvoicePayments(ds.id);
     case 'deleteInvoice': return deleteInvoice(ds.id);
