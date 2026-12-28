@@ -180,6 +180,7 @@ input[type=checkbox]{width:auto;-webkit-appearance:checkbox;appearance:auto;tran
 .compact td,.compact th{padding:3px 6px!important;line-height:1.25;font-size:12px}
 @media print{#printRoot{padding:0!important;font-size:11px!important}#printRoot .compact{margin:4px 0!important}#printRoot .compact td,#printRoot .compact th{font-size:10.5px;padding:2px 4px!important}#printRoot h3,#printRoot h4,#printRoot p{margin:5px 0}#printRoot .pv-box{max-width:none}}
 .manage td{padding:4px 5px!important;vertical-align:middle;line-height:1.3}.manage td:first-child{width:28px}.manage td:last-child{width:24%}.manage small{font-size:11px}.manage input[data-rnote]{width:100%;min-width:0;padding:4px 6px}.manage .pick{padding:0;border:0;margin:0}.manage .tag{padding:1px 6px}
+.mini td{padding:3px 4px!important;font-size:12px;line-height:1.25;vertical-align:middle}.mini input[type=checkbox]{width:16px!important;height:16px!important;transform:none;margin:0}.mini .pick{padding:0;border:0;margin:0}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -2460,7 +2461,7 @@ const baseTables=reportTables;
 reportTables=function(edit){
   const list=monthBatches(curP()); if(!list.length) return baseTables(edit);
   const sel=(state.transfers||[]).find(t=>t.id===ui.batch);
-  return baseTables(edit)+`<h4>Đã chuyển trong ${periodLabel(curP())}</h4><table class="tbl pv-table compact"><tbody>${list.map((t,i)=>`<tr><td>Đợt ${i+1}${sel?.id===t.id?' (báo cáo này)':''}</td><td>${fmtDate(t.date)}</td><td style="text-align:right">${money(t.total)}</td></tr>`).join('')}<tr><td colspan="2"><b>Tổng đã chuyển</b></td><td style="text-align:right"><b>${money(sum(list,t=>t.total))}</b></td></tr></tbody></table>`;
+  return baseTables(edit)+`<h4>Đã chuyển trong ${periodLabel(curP())}</h4><table class="tbl pv-table compact"><tbody>${list.map((t,i)=>`<tr><td>Đợt ${batchNo(t)}${sel?.id===t.id?' (báo cáo này)':''}</td><td>${fmtDate(t.date)}</td><td style="text-align:right">${money(t.total)}</td></tr>`).join('')}<tr><td colspan="2"><b>Tổng đã chuyển</b></td><td style="text-align:right"><b>${money(sum(list,t=>t.total))}</b></td></tr></tbody></table>`;
 };
 const baseMark=markSent;
 markSent=function(){ const s=ownerSelection(); if(s.ti-s.to<0) return toast('Chi nhiều hơn thu, hãy chọn thêm phòng hoặc bỏ bớt khoản chi','err'); baseMark(); };
@@ -2491,6 +2492,62 @@ manageRows=function(d,chk){
     <td>${r?`<input data-rnote="${r.id}" value="${esc(r.ownerNote||'')}" placeholder="Ghi chú">`:''}</td></tr>`; };
   const head=t=>`<tr><td colspan="3" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
   return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="3">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
+};
+</script>
+<script>/* ---------- đợt chuyển 1,2,3 và lưu chi tiết giao dịch ---------- */
+const tMonth=t=>t.date.slice(0,7);
+const batchNo=t=>t.no||(state.transfers||[]).filter(x=>tMonth(x)===tMonth(t)).indexOf(t)+1;
+const monthList=m=>(state.transfers||[]).filter(t=>tMonth(t)===m).sort((a,b)=>batchNo(a)-batchNo(b));
+function snapshot(t){ // chi tiết đóng băng tại lúc chuyển
+  if(t.lines) return t;
+  t.lines=state.paymentsIn.filter(p=>t.inIds.includes(p.id)).map(p=>{const r=rmById(p.roomId);return {name:r?roomLabel(r):'Thu khác',tenant:tnById(p.tenantId)?.name||p.payer||'',kind:THU_CATS.find(c=>c.v===p.category)?.n||'',amount:p.amount};});
+  t.outs=state.paymentsOut.filter(p=>t.outIds.includes(p.id)).map(p=>({date:p.date,label:outLabel(p),amount:p.amount}));
+  return t;
+}
+const nextNo=m=>Math.max(0,...monthList(m).map(batchNo))+1;
+markSent=function(){
+  const s=ownerSelection(); if(!s.rooms.length&&!s.outs.length) return toast('Chưa chọn khoản nào','err');
+  const m=today().slice(0,7), list=monthList(m), n=nextNo(m);
+  openModal(`<h3>Đã chuyển tiền cho chủ</h3><p>Thu ${money(s.ti)} − Chi ${money(s.to)} = <b>${money(s.ti-s.to)}</b></p>
+  <form data-form="transfer" class="form-grid">
+  <label class="f">Đợt<select name="no">${list.map(t=>`<option value="${batchNo(t)}">Gộp thêm vào Đợt ${batchNo(t)} (${money(t.total)})</option>`).join('')}${[n,n+1,n+2].map((k,i)=>`<option value="${k}" ${i?'':'selected'}>Đợt ${k}</option>`).join('')}</select></label>
+  <label class="f">Ngày chuyển<input type="date" name="date" required value="${today()}"></label>
+  <label class="f">Hình thức<select name="method"><option>Chuyển khoản</option><option>Tiền mặt</option></select></label>
+  <label class="f full">Ghi chú<input name="note" placeholder="Ví dụ: mã giao dịch"></label>
+  <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn green">Lưu giao dịch</button></div></form>`);
+};
+function saveTransfer(f){
+  const d=formData(f), s=ownerSelection(); if(!s.rooms.length&&!s.outs.length) return closeModal();
+  const add=snapshot({date:d.date,inIds:s.rooms.flatMap(x=>x.ids),outIds:s.outs.map(p=>p.id)});
+  const old=monthList(d.date.slice(0,7)).find(t=>batchNo(t)===Number(d.no));
+  const total=s.ti-s.to+(old?old.total:0);
+  if(total<0) return toast('Chi nhiều hơn thu, hãy chọn thêm phòng hoặc bỏ bớt khoản chi','err');
+  const part=`${fmtDate(d.date)} · ${d.method} · ${money(s.ti-s.to)}${d.note?' · '+d.note:''}`;
+  let t=old;
+  if(t){ snapshot(t); t.parts=t.parts||[`${fmtDate(t.date)} · ${money(t.total)}${t.note?' · '+t.note:''}`];
+    ['inIds','outIds','lines','outs'].forEach(k=>t[k]=t[k].concat(add[k])); t.parts.push(part); t.total=total; t.date=d.date; }
+  else{ t={id:uid(),no:Number(d.no),...add,note:d.note,method:d.method,total,parts:[part]}; (state.transfers=state.transfers||[]).push(t); }
+  state.picks={}; ui.batch=''; audit('Chuyển tiền chủ','Đợt '+t.no,t.id,money(s.ti-s.to)); save(); closeModal(); render(); toast(`Đã lưu vào Đợt ${t.no}`,'ok');
+}
+function historyCard(){
+  const m=curP(), list=monthList(m);
+  return `<div class="card"><h3>Giao dịch đã chuyển ${periodLabel(m)}</h3>${list.map(t=>{ const x=snapshot({...t});
+    return `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><b>Đợt ${batchNo(t)}</b> · ${fmtDate(t.date)} · <b>${money(t.total)}</b></summary>
+    ${(t.parts||[]).map(p=>`<div><small>${esc(p)}</small></div>`).join('')}
+    <table class="tbl mini"><tbody>${x.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.tenant)} <small>${esc(l.kind)}</small></td><td style="text-align:right">+${money(l.amount)}</td></tr>`).join('')}${x.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="text-align:right">−${money(o.amount)}</td></tr>`).join('')}</tbody></table>
+    <button class="btn gray sm" data-action="openBatch" data-id="${t.id}">Báo cáo</button> <button class="btn gray sm" data-action="undoSent" data-id="${t.id}">Hoàn tác</button></details>`;}).join('')||'<p>Chưa có giao dịch.</p>'}</div>`;
+}
+batchBoard=function(){
+  const m=curP(), list=monthList(m), d=ownerData(m), s=ownerSelection();
+  const pin=sum(d.rooms,x=>x.amt), pout=sum(d.outs,p=>p.amount);
+  return `<div class="card" style="border:2px solid var(--primary)"><h3>Sổ chuyển tiền ${periodLabel(m)}</h3>
+  <p>${list.map(t=>`Đợt ${batchNo(t)}: <b>${money(t.total)}</b> ✅`).join('<br>')||'Chưa chuyển đợt nào.'}</p>
+  <p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b><br>Còn chờ: thu ${money(pin)} − chi ${money(pout)} = <b>${money(pin-pout)}</b><br>Đang chọn: <b>${money(s.ti-s.to)}</b></p></div>`;
+};
+const prevManage=VIEWS['chuyen-tien'];
+VIEWS['chuyen-tien']=function(){
+  let h=prevManage(); const i=h.indexOf('<div class="card"><h3>Các đợt đã chuyển'); if(i>0) h=h.slice(0,i);
+  return h.replace('<h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl">','<h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl mini">')+historyCard();
 };
 </script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
@@ -2564,6 +2621,7 @@ function runForm(name, f){
     case 'editInvoice': return saveEditInvoice(f);
     case 'editContract': return saveEditContract(f);
     case 'addDeposit': return saveAddDeposit(f);
+    case 'transfer': return saveTransfer(f);
     case 'payInvoice': return payInvoice(f);
     case 'savePayIn': return savePayIn(f);
     case 'savePayOut': return savePayOut(f);
