@@ -179,6 +179,7 @@ input[type=checkbox]{width:auto;-webkit-appearance:checkbox;appearance:auto;tran
 @media(max-width:600px){table.stack,.stack tbody{display:block}.stack tr{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line)}.stack td{border:0;flex:1}.stack td:last-child{flex:0 0 100%}}
 .compact td,.compact th{padding:3px 6px!important;line-height:1.25;font-size:12px}
 @media print{#printRoot{padding:0!important;font-size:11px!important}#printRoot .compact{margin:4px 0!important}#printRoot .compact td,#printRoot .compact th{font-size:10.5px;padding:2px 4px!important}#printRoot h3,#printRoot h4,#printRoot p{margin:5px 0}#printRoot .pv-box{max-width:none}}
+.manage td{padding:4px 5px!important;vertical-align:middle;line-height:1.3}.manage td:first-child{width:28px}.manage td:last-child{width:24%}.manage small{font-size:11px}.manage input[data-rnote]{width:100%;min-width:0;padding:4px 6px}.manage .pick{padding:0;border:0;margin:0}.manage .tag{padding:1px 6px}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -2234,12 +2235,12 @@ const orphanBtn=()=>state.paymentsIn.some(orphan)||state.paymentsOut.some(orphan
 
 VIEWS['chuyen-tien']=function(){
   const s=ownerSelection(), {per,d,ti,to}=s;
-  const chk=k=>`<label class="pick"><input type="checkbox" data-pick="${k}" ${picks()[k]||(d.outs.some(p=>p.id===k)&&picks()[k]!==false)?'checked':''} style="width:24px;height:24px;flex:none"><b>Chọn</b></label>`;
+  const chk=k=>`<label class="pick"><input type="checkbox" data-pick="${k}" ${picks()[k]||(d.outs.some(p=>p.id===k)&&picks()[k]!==false)?'checked':''} style="width:20px;height:20px"></label>`;
   return `<div class="page-head"><h2>📝 Quản Lý</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
   ${orphanBtn()}
   <div class="card"><label class="f">Ghi chú chung (${periodLabel(per)})<textarea data-memo rows="3">${esc(state.ownerNotes?.[per]||'')}</textarea></label></div>
   <div class="card"><h3>Phòng</h3><button class="btn gray sm" data-action="pickAll">Chọn tất cả</button> <button class="btn gray sm" data-action="pickNone">Bỏ chọn</button>
-  <div class="table-scroll"><table class="tbl stack"><tbody>${manageRows(d,chk)}</tbody></table></div></div>
+  <div class="table-scroll"><table class="tbl manage"><tbody>${manageRows(d,chk)}</tbody></table></div></div>
   <div class="card"><h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl"><tbody>${d.outs.map(p=>`<tr><td>${chk(p.id)}</td><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi chờ trừ.</td></tr>'}</tbody></table></div></div>
   <div class="card"><p>Thu đã chọn: <b>${money(ti)}</b><br>Chi đã chọn: <b>${money(to)}</b><br>Chuyển cho chủ: <b style="font-size:18px">${money(ti-to)}</b></p>
   <button class="btn" data-action="nav" data-key="bao-cao">📈 Xem báo cáo</button> <button class="btn green" data-action="markSent">✅ Đánh dấu đã chuyển</button></div>
@@ -2315,7 +2316,7 @@ function reportData(){
   const status=Object.fromEntries(ownerData(curP()).rooms.map(x=>[x.key,x.status]));
   const clusters=state.clusters.map(c=>({name:c.name,rooms:clusterRooms(c.id).map(r=>{
     const ps=ins.filter(p=>p.roomId===r.id);
-    return {r,tenant:tenantOf(r)?.name||ROOM_STATUS[r.status].label,amt:sum(ps,p=>p.amount),due:r.status==='dang_thue'?fmtDate(dueOf(r,curP())):'',
+    return {r,tenant:tenantOf(r)?.name||ROOM_STATUS[r.status].label,amt:sum(ps,p=>p.amount),due:r.status==='dang_thue'?fmtDate(nextDue(r)):'',
       status:ps.length?(t?'Đã chuyển':'Chuyển đợt này'):status[r.id]};
   })}));
   return {title,clusters,outs,inc:sum(ins,p=>p.amount),exp:sum(outs,p=>p.amount),other:sum(ins.filter(p=>!rmById(p.roomId)),p=>p.amount)};
@@ -2346,7 +2347,9 @@ saveCheckIn=function(f){
   const d=formData(f), old=d.tenantId?tnById(d.tenantId):null;
   const held=old&&old.status==='dang_cho'?(old.deposit||0):0, target=num(d.target), got=held+num(d.deposit);
   const rent=rmById(d.roomId).rent, rentPaid=Math.min(rent,num(d.rentPaid)), comm=num(d.commNow);
-  if(comm>(num(d.commission)||old?.commission||0)-(old?.commissionPaidAmount||0)) return toast('Chi hoa hồng vượt số còn lại','err');
+  const paidBefore=old?.commissionPaidAmount||0, totalComm=num(d.commission)||old?.commission||0;
+  if(comm && !totalComm) f.elements.commission.value=paidBefore+comm; // chưa nhập tổng: lấy số chi làm tổng
+  else if(comm>totalComm-paidBefore) return toast(`Chi ${money(comm)} nhưng hoa hồng còn lại chỉ ${money(Math.max(0,totalComm-paidBefore))}. Hãy tăng ô tổng hoa hồng`,'err');
   const n=state.contracts.length, np=state.paymentsIn.length;
   baseCheckIn(f); if(state.contracts.length===n) return;
   const c=state.contracts[n], t=tnById(c.tenantId);
@@ -2462,6 +2465,34 @@ reportTables=function(edit){
 const baseMark=markSent;
 markSent=function(){ const s=ownerSelection(); if(s.ti-s.to<0) return toast('Chi nhiều hơn thu, hãy chọn thêm phòng hoặc bỏ bớt khoản chi','err'); baseMark(); };
 </script>
+<script>/* ---------- hạn đóng kỳ tiếp theo ---------- */
+function nextDue(r){
+  const ct=state.contracts.find(c=>c.roomId===r.id&&c.status==='con_hieu_luc'); let per=curP();
+  for(let k=0;k<24;k++){
+    const inv=state.invoices.find(i=>i.roomId===r.id&&i.period===per&&!i.cancelled);
+    if(!(ct&&ct.start.slice(0,7)>=per) && !(inv&&invoiceRemain(inv)<=0)) break;
+    const [y,m]=per.split('-').map(Number); per=m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`;
+  }
+  return dueOf(r,per);
+}
+/* ---------- nhắc hạn: cho phép xoá ---------- */
+const baseReminders=dueReminders;
+dueReminders=()=>baseReminders().filter(x=>!state.hidden?.[x.r.id+x.per]);
+reminderCard=function(){
+  const l=dueReminders(), hid=Object.keys(state.hidden||{}).length;
+  if(!l.length) return hid?`<div class="card"><button class="btn gray sm" data-action="showReminders">Hiện lại ${hid} nhắc hạn đã xoá</button></div>`:'';
+  return `<div class="card" style="border:2px solid var(--orange)"><h3>🔔 Tới hạn, cần lập hoá đơn (${l.length})</h3>${l.map(x=>`<p><b>${esc(roomLabel(x.r))}</b> · ${esc(tenantOf(x.r)?.name||'')}<br>Hạn ${fmtDate(x.due)} · ${x.days<0?`quá ${-x.days} ngày`:x.days===0?'hôm nay':`còn ${x.days} ngày`} <button class="btn sm" data-action="makeInvoice" data-id="${x.r.id}" data-per="${x.per}">Lập hoá đơn</button> <button class="btn gray sm" data-action="hideReminder" data-id="${x.r.id}" data-per="${x.per}">✕ Xoá</button></p>`).join('')}
+  ${hid?`<button class="btn gray sm" data-action="showReminders">Hiện lại ${hid} mục đã xoá</button>`:''}</div>`;
+};
+/* ---------- Quản Lý: dòng gọn ---------- */
+manageRows=function(d,chk){
+  const row=x=>{ const r=rmById(x.key);
+    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Hạn ${fmtDate(nextDue(r)).slice(0,5)}`:''}${x.ids.length?` · <b>${money(x.amt)}</b>`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td>
+    <td>${r?`<input data-rnote="${r.id}" value="${esc(r.ownerNote||'')}" placeholder="Ghi chú">`:''}</td></tr>`; };
+  const head=t=>`<tr><td colspan="3" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
+  return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="3">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
+};
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
@@ -2496,6 +2527,8 @@ function runAction(ds, el){
     case 'cleanOrphans': return cleanOrphans();
     case 'makeInvoice': return makeInvoice(ds.id,ds.per);
     case 'addDeposit': return openAddDeposit(ds.id);
+    case 'hideReminder': (state.hidden=state.hidden||{})[ds.id+ds.per]=true; save(); return render();
+    case 'showReminders': state.hidden={}; save(); return render();
     case 'openPayInvoice': return openPayInvoice(ds.id);
     case 'undoInvoicePayments': return undoInvoicePayments(ds.id);
     case 'deleteInvoice': return deleteInvoice(ds.id);
