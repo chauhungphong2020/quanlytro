@@ -181,6 +181,7 @@ input[type=checkbox]{width:auto;-webkit-appearance:checkbox;appearance:auto;tran
 @media print{#printRoot{padding:0!important;font-size:11px!important}#printRoot .compact{margin:4px 0!important}#printRoot .compact td,#printRoot .compact th{font-size:10.5px;padding:2px 4px!important}#printRoot h3,#printRoot h4,#printRoot p{margin:5px 0}#printRoot .pv-box{max-width:none}}
 .manage td{padding:4px 5px!important;vertical-align:middle;line-height:1.3}.manage td:first-child{width:28px}.manage td:last-child{width:24%}.manage small{font-size:11px}.manage input[data-rnote]{width:100%;min-width:0;padding:4px 6px}.manage .pick{padding:0;border:0;margin:0}.manage .tag{padding:1px 6px}
 .mini td{padding:3px 4px!important;font-size:12px;line-height:1.25;vertical-align:middle}.mini input[type=checkbox]{width:16px!important;height:16px!important;transform:none;margin:0}.mini .pick{padding:0;border:0;margin:0}
+textarea.rnote{width:100%;box-sizing:border-box;padding:4px 6px;font-size:13px;line-height:1.35;resize:vertical;overflow:hidden}.manage td:last-child{width:auto}.manage td[colspan]{width:100%}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -1161,8 +1162,8 @@ VIEWS['cai-dat'] = function(){
     body=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
         <button class="btn green" data-action="exportJson">⬇ Sao lưu toàn bộ (JSON)</button>
         <label class="btn ghost" style="margin:0">⬆ Khôi phục từ file JSON<input type="file" accept=".json" data-action="importJsonFile" style="display:none"></label>
-        <button class="btn red" data-action="resetSeed">↺ Khôi phục dữ liệu mẫu</button>
-        <button class="btn orange" data-action="clearDemoData">🗑 Xoá dữ liệu mẫu (bắt đầu trống)</button></div>
+        
+        </div>
       
       <h3>Nhật ký thao tác (audit log)</h3>
       <div class="table-scroll"><table class="tbl"><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Chi tiết</th></tr></thead><tbody>${aRows}</tbody></table></div>`;
@@ -2497,7 +2498,7 @@ manageRows=function(d,chk){
 <script>/* ---------- đợt chuyển 1,2,3 và lưu chi tiết giao dịch ---------- */
 const tMonth=t=>t.date.slice(0,7);
 const batchNo=t=>t.no||(state.transfers||[]).filter(x=>tMonth(x)===tMonth(t)).indexOf(t)+1;
-const monthList=m=>(state.transfers||[]).filter(t=>tMonth(t)===m).sort((a,b)=>batchNo(a)-batchNo(b));
+let monthList=m=>(state.transfers||[]).filter(t=>tMonth(t)===m).sort((a,b)=>batchNo(a)-batchNo(b));
 function snapshot(t){ // chi tiết đóng băng tại lúc chuyển
   if(t.lines) return t;
   t.lines=state.paymentsIn.filter(p=>t.inIds.includes(p.id)).map(p=>{const r=rmById(p.roomId);return {name:r?roomLabel(r):'Thu khác',tenant:tnById(p.tenantId)?.name||p.payer||'',kind:THU_CATS.find(c=>c.v===p.category)?.n||'',amount:p.amount};});
@@ -2507,7 +2508,7 @@ function snapshot(t){ // chi tiết đóng băng tại lúc chuyển
 const nextNo=m=>Math.max(0,...monthList(m).map(batchNo))+1;
 markSent=function(){
   const s=ownerSelection(); if(!s.rooms.length&&!s.outs.length) return toast('Chưa chọn khoản nào','err');
-  const m=today().slice(0,7), list=monthList(m), n=nextNo(m);
+  const m=today().slice(0,7), list=monthList(m), n=nextNoAll(m);
   openModal(`<h3>Đã chuyển tiền cho chủ</h3><p>Thu ${money(s.ti)} − Chi ${money(s.to)} = <b>${money(s.ti-s.to)}</b></p>
   <form data-form="transfer" class="form-grid">
   <label class="f">Đợt<select name="no">${list.map(t=>`<option value="${batchNo(t)}">Gộp thêm vào Đợt ${batchNo(t)} (${money(t.total)})</option>`).join('')}${[n,n+1,n+2].map((k,i)=>`<option value="${k}" ${i?'':'selected'}>Đợt ${k}</option>`).join('')}</select></label>
@@ -2566,6 +2567,121 @@ openEditContract=function(id){ prevEdit(id); const c=state.contracts.find(x=>x.i
 const prevSave=saveEditContract;
 saveEditContract=function(f){ const d=formData(f), c=state.contracts.find(x=>x.id===d.id); if(d.end>=d.start) c.paidTo=d.paidTo||''; prevSave(f); };
 </script>
+<script>/* ---------- giao dịch: sửa / hoàn lại / xoá ---------- */
+const allMonthList=monthList;
+monthList=m=>allMonthList(m).filter(t=>!t.deleted);
+const nextNoAll=m=>Math.max(0,...allMonthList(m).map(batchNo))+1;
+const baseSnap=snapshot;
+snapshot=function(t){ if(t.lines) return t; const ps=state.paymentsIn.filter(p=>t.inIds.includes(p.id)); baseSnap(t); t.lines.forEach((l,i)=>l.roomId=ps[i]?.roomId||null); return t; };
+function openEditBatch(id){
+  const t=state.transfers.find(x=>x.id===id);
+  openModal(`<h3>Sửa giao dịch</h3><form data-form="editBatch" class="form-grid"><input type="hidden" name="id" value="${t.id}">
+  <label class="f">Đợt<input type="number" min="1" name="no" required value="${batchNo(t)}"></label>
+  <label class="f">Ngày chuyển<input type="date" name="date" required value="${t.date}"></label>
+  <label class="f">Số tiền đã chuyển (₫)<input type="number" min="0" name="total" required value="${t.total}"></label>
+  <label class="f">Hình thức<select name="method"><option>Chuyển khoản</option><option ${t.method==='Tiền mặt'?'selected':''}>Tiền mặt</option></select></label>
+  <label class="f full">Ghi chú<input name="note" value="${esc(t.note||'')}"></label>
+  <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu</button></div></form>`);
+}
+function saveEditBatch(f){
+  const d=formData(f), t=state.transfers.find(x=>x.id===d.id);
+  Object.assign(t,{no:num(d.no),date:d.date,total:num(d.total),method:d.method,note:d.note}); delete t.parts;
+  audit('Sửa','Giao dịch chuyển',t.id,money(t.total)); save(); closeModal(); render(); toast('Đã sửa giao dịch','ok');
+}
+function deleteBatch(id){
+  if(!confirm('Xoá giao dịch này khỏi danh sách? Các khoản trong đó vẫn coi là ĐÃ chuyển. Nếu muốn chuyển lại, hãy dùng Hoàn lại.')) return;
+  state.transfers.find(x=>x.id===id).deleted=true; ui.batch=''; save(); render();
+}
+undoSent=function(id){ if(!confirm('Hoàn lại giao dịch này? Các phòng và khoản chi sẽ trở về danh sách chờ chuyển.')) return; state.transfers=state.transfers.filter(t=>t.id!==id); ui.batch=''; save(); render(); };
+const batchButtons=t=>`<button class="btn gray sm" data-action="editBatch" data-id="${t.id}">✏️ Sửa</button> <button class="btn gray sm" data-action="undoSent" data-id="${t.id}">↩ Hoàn lại</button> <button class="btn red sm" data-action="deleteBatch" data-id="${t.id}">🗑 Xoá</button>`;
+const sentBatch=id=>(state.transfers||[]).find(t=>t.outIds.includes(id));
+
+/* ---------- báo cáo cả tháng: có đủ số đã chuyển ---------- */
+reportData=function(){
+  const per=curP(), one=(state.transfers||[]).find(x=>x.id===ui.batch&&!x.deleted), lines=[], outs=[];
+  (one?[one]:monthList(per)).forEach(t=>{ const x=snapshot({...t}); x.lines.forEach(l=>lines.push({...l,sent:true}));
+    x.outs.forEach(o=>outs.push({...o,mark:`✅ Đợt ${batchNo(t)}`})); });
+  if(!one){ const s=ownerSelection(), ids=new Set(s.rooms.flatMap(r=>r.ids));
+    state.paymentsIn.filter(p=>ids.has(p.id)).forEach(p=>lines.push({roomId:p.roomId,amount:p.amount,sent:false}));
+    s.outs.forEach(p=>outs.push({date:p.date,label:outLabel(p),amount:p.amount,mark:'Đợt này'})); }
+  const info=Object.fromEntries(ownerData(per).rooms.map(x=>[x.key,x]));
+  const clusters=state.clusters.map(c=>({name:c.name,rooms:clusterRooms(c.id).map(r=>{
+    const mine=lines.filter(l=>l.roomId?l.roomId===r.id:l.name===roomLabel(r));
+    const sent=sum(mine.filter(l=>l.sent),l=>l.amount), now=sum(mine.filter(l=>!l.sent),l=>l.amount), x=info[r.id];
+    let status=x?.status||'', amt=sent+now, note='';
+    if(sent&&now) status=`Đã chuyển ${money(sent)} + đợt này ${money(now)}`;
+    else if(sent) status='Đã chuyển'; else if(now) status='Chuyển đợt này';
+    else if(x?.status==='Chưa chuyển'){ status='Đã đóng, chưa chuyển'; note=money(x.amt); }
+    else if(status==='Đã đóng'||status==='Đã chuyển') note=money(actCt(r.id)?.rent??r.rent)+' (giá phòng)';
+    return {r,tenant:tenantOf(r)?.name||ROOM_STATUS[r.status].label,amt,shown:amt?money(amt):note,due:r.status==='dang_thue'?fmtDate(nextDue(r)):'',status};
+  })}));
+  const inc=sum(lines,l=>l.amount), exp=sum(outs,o=>o.amount);
+  return {title:one?`BÁO CÁO ĐỢT ${batchNo(one)} · ${fmtDate(one.date)}`:`BÁO CÁO ${periodLabel(per)}`,clusters,outs,inc,exp,sent:sum(one?[one]:monthList(per),t=>t.total)};
+};
+const noteArea=r=>`<textarea data-rnote="${r.id}" class="rnote" rows="${Math.max(1,Math.ceil((r.ownerNote||'').length/34)+((r.ownerNote||'').match(/\n/g)||[]).length)}" placeholder="Ghi chú">${esc(r.ownerNote||'')}</textarea>`;
+document.body.addEventListener('input',e=>{ const t=e.target; if(t.matches('.rnote')){ t.style.height='auto'; t.style.height=t.scrollHeight+2+'px'; } });
+reportTables=function(edit){
+  const d=reportData(), list=monthList(curP());
+  const outs=d.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)} <small>${o.mark}</small></td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>';
+  const head=(c,n)=>`<tr><th colspan="${n}" style="text-align:left">${esc(c.name)}</th></tr>`;
+  const rooms=edit
+    ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Hạn ${x.due}</small>`:''}</td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr><tr><td colspan="2">${noteArea(x.r)}</td></tr>`).join('')).join('')
+    : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Hạn</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
+  const sent=list.length?`<h4>Đã chuyển trong ${periodLabel(curP())}</h4>${list.map(t=>`<div style="border-bottom:1px solid var(--line);padding:4px 0">Đợt ${batchNo(t)} · ${fmtDate(t.date)} · <b>${money(t.total)}</b>${t.note?' · '+esc(t.note):''}${edit?`<div>${batchButtons(t)}</div>`:''}</div>`).join('')}<p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b></p>`:'';
+  return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b></p>
+  <h4>Chi tiết chi</h4><table class="tbl pv-table compact"><tbody>${outs}</tbody></table><h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>${sent}`;
+};
+shareReport=function(){
+  const d=reportData();
+  shareText([d.title,`Tổng thu: ${money(d.inc)}`,`Tổng chi: ${money(d.exp)}`,`Còn lại: ${money(d.inc-d.exp)}`,`Đã chuyển: ${money(d.sent)}`,'','CHI TIẾT CHI:',...d.outs.map(o=>`- ${o.label}: ${money(o.amount)} (${o.mark})`),
+    ...d.clusters.flatMap(c=>['',c.name.toUpperCase(),...c.rooms.map(x=>`- ${x.r.code} (${x.tenant}): ${x.status}${x.shown?' '+x.shown:''}${x.due?' · hạn '+x.due:''}${x.r.ownerNote?' · '+x.r.ownerNote:''}`)])].join('\n'));
+};
+const baseReport=VIEWS['bao-cao'];
+VIEWS['bao-cao']=function(){ return baseReport().replace('>Phòng đang tích chọn<','>Cả tháng (đã chuyển + đang chọn)<').replace(/<option value="([^"]+)"[^>]*>Đợt [^<]*<\/option>/g,(m,id)=>{ const t=(state.transfers||[]).find(x=>x.id===id); return !t||t.deleted?'':m; }); };
+
+/* ---------- Quản Lý: ghi chú đủ rộng, đánh dấu khoản chi đã tính ---------- */
+manageRows=function(d,chk){
+  const month=reportSent();
+  const row=x=>{ const r=rmById(x.key), got=month.filter(l=>r&&(l.roomId?l.roomId===r.id:l.name===roomLabel(r)));
+    const paid=sum(got,l=>l.amount), covered=x.status==='Đã đóng'&&r;
+    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Hạn ${fmtDate(nextDue(r))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td></tr>
+    ${r?`<tr><td colspan="2">${noteArea(r)}</td></tr>`:''}`; };
+  const head=t=>`<tr><td colspan="2" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
+  return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="2">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
+};
+const reportSent=()=>monthList(curP()).flatMap(t=>snapshot({...t}).lines);
+historyCard=function(){
+  const m=curP(), list=monthList(m);
+  return `<div class="card"><h3>Giao dịch đã chuyển ${periodLabel(m)}</h3>${list.map(t=>{ const x=snapshot({...t});
+    return `<details style="border-bottom:1px solid var(--line);padding:6px 0"><summary><b>Đợt ${batchNo(t)}</b> · ${fmtDate(t.date)} · <b>${money(t.total)}</b></summary>
+    ${(t.parts||[]).map(p=>`<div><small>${esc(p)}</small></div>`).join('')}
+    <table class="tbl mini"><tbody>${x.lines.map(l=>`<tr><td>${esc(l.name)} ${esc(l.tenant)} <small>${esc(l.kind)}</small></td><td style="text-align:right">+${money(l.amount)}</td></tr>`).join('')}${x.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="text-align:right">−${money(o.amount)}</td></tr>`).join('')}</tbody></table>
+    <button class="btn gray sm" data-action="openBatch" data-id="${t.id}">Báo cáo</button> ${batchButtons(t)}</details>`;}).join('')||'<p>Chưa có giao dịch.</p>'}</div>`;
+};
+const baseMng=VIEWS['chuyen-tien'];
+VIEWS['chuyen-tien']=function(){
+  const marked=state.paymentsOut.filter(p=>p.amount&&p.date.startsWith(curP())&&sentBatch(p.id));
+  let h=baseMng();
+  if(marked.length){ const i=h.indexOf('<div class="card"><p>Thu đã chọn');
+    h=h.slice(0,i)+`<div class="card"><h3>Khoản chi đã tính</h3><table class="tbl mini"><tbody>${marked.map(p=>`<tr><td>✅ Đợt ${batchNo(sentBatch(p.id))}</td><td>${esc(outLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')}</tbody></table></div>`+h.slice(i); }
+  return h;
+};
+/* sổ chi: làm dấu khoản đã tính */
+const baseChi=VIEWS['chi'];
+VIEWS['chi']=function(){
+  const box=document.createElement('template'); box.innerHTML=baseChi();
+  const rows=box.content.querySelectorAll('tbody tr'), f=ui.filters;
+  const list=state.paymentsOut.filter(p=>(!f.cluster||p.clusterId===f.cluster)&&(!f.category||p.category===f.category)&&(!f.period||p.date.startsWith(f.period))).sort((a,b)=>b.date.localeCompare(a.date));
+  rows.forEach((tr,i)=>{ const t=list[i]&&sentBatch(list[i].id); if(t) tr.cells[0].insertAdjacentHTML('beforeend',`<br><span class="tag da_thanh_toan">✅ Đợt ${batchNo(t)}</span>`); });
+  return box.innerHTML;
+};
+/* ---------- hỏi lại trước khi xoá ---------- */
+for(const [name,q] of [['deletePaymentIn','Xoá phiếu thu này?'],['deletePaymentOut','Xoá khoản chi này?'],['deleteRoom','Xoá phòng này?'],['deleteCluster','Xoá cụm nhà trọ này?']]){
+  const base=window[name]; window[name]=id=>{ if(confirm(q)) base(id); };
+}
+const baseImport=importJsonFile;
+importJsonFile=input=>{ if(confirm('Khôi phục từ file sẽ THAY TOÀN BỘ dữ liệu hiện tại. Tiếp tục?')) baseImport(input); else input.value=''; };
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
@@ -2602,6 +2718,8 @@ function runAction(ds, el){
     case 'addDeposit': return openAddDeposit(ds.id);
     case 'hideReminder': (state.hidden=state.hidden||{})[ds.id+ds.per]=true; save(); return render();
     case 'showReminders': state.hidden={}; save(); return render();
+    case 'editBatch': return openEditBatch(ds.id);
+    case 'deleteBatch': return deleteBatch(ds.id);
     case 'openPayInvoice': return openPayInvoice(ds.id);
     case 'undoInvoicePayments': return undoInvoicePayments(ds.id);
     case 'deleteInvoice': return deleteInvoice(ds.id);
@@ -2638,6 +2756,7 @@ function runForm(name, f){
     case 'editContract': return saveEditContract(f);
     case 'addDeposit': return saveAddDeposit(f);
     case 'transfer': return saveTransfer(f);
+    case 'editBatch': return saveEditBatch(f);
     case 'payInvoice': return payInvoice(f);
     case 'savePayIn': return savePayIn(f);
     case 'savePayOut': return savePayOut(f);
