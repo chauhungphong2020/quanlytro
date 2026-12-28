@@ -2550,6 +2550,22 @@ VIEWS['chuyen-tien']=function(){
   return h.replace('<h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl">','<h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl mini">')+historyCard();
 };
 </script>
+<script>/* ---------- khách đã đóng đến hết tháng ---------- */
+const actCt=id=>state.contracts.find(c=>c.roomId===id&&c.status==='con_hieu_luc');
+const coveredTo=id=>actCt(id)?.paidTo||'';
+const nextPer=p=>{const [y,m]=p.split('-').map(Number); return m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`;};
+const prevNextDue=nextDue;
+nextDue=function(r){ const to=coveredTo(r.id); if(to<curP()) return prevNextDue(r); return dueOf(r,nextPer(to)); };
+const prevOwner=ownerData;
+ownerData=function(per){ const d=prevOwner(per); d.rooms.forEach(x=>{ if(!x.ids.length && x.status!=='Đã chuyển' && x.status!=='Trống' && coveredTo(x.key)>=per){ x.status='Đã đóng'; x.cls='da_thanh_toan'; } }); return d; };
+const prevRem=dueReminders;
+dueReminders=()=>prevRem().filter(x=>!(coveredTo(x.r.id)>=x.per));
+const prevEdit=openEditContract;
+openEditContract=function(id){ prevEdit(id); const c=state.contracts.find(x=>x.id===id);
+  document.querySelector('form[data-form="editContract"] .modal-foot').insertAdjacentHTML('beforebegin',`<label class="f full">Khách đã đóng đủ đến hết tháng<input type="month" name="paidTo" value="${c.paidTo||''}"></label>`); };
+const prevSave=saveEditContract;
+saveEditContract=function(f){ const d=formData(f), c=state.contracts.find(x=>x.id===d.id); if(d.end>=d.start) c.paidTo=d.paidTo||''; prevSave(f); };
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
