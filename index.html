@@ -2489,7 +2489,7 @@ reminderCard=function(){
 /* ---------- Quản Lý: dòng gọn ---------- */
 manageRows=function(d,chk){
   const row=x=>{ const r=rmById(x.key);
-    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP())).slice(0,5)}`:''}${x.ids.length?` · <b>${money(x.amt)}</b>`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td>
+    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&sentText(r,curP())?` <b style="color:var(--green)">${sentText(r,curP())}</b>`:''}${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP())).slice(0,5)}`:''}${x.ids.length?` · <b>${money(x.amt)}</b>`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td>
     <td>${r?`<input data-rnote="${r.id}" value="${esc(r.ownerNote||'')}" placeholder="Ghi chú">`:''}</td></tr>`; };
   const head=t=>`<tr><td colspan="3" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
   return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="3">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
@@ -2520,6 +2520,7 @@ markSent=function(){
 function saveTransfer(f){
   const d=formData(f), s=ownerSelection(); if(!s.rooms.length&&!s.outs.length) return closeModal();
   const add=snapshot({date:d.date,inIds:s.rooms.flatMap(x=>x.ids),outIds:s.outs.map(p=>p.id)});
+  s.rooms.filter(x=>x.manual).forEach(x=>add.lines.push(x.line));
   const old=monthList(d.date.slice(0,7)).find(t=>batchNo(t)===Number(d.no));
   const total=s.ti-s.to+(old?old.total:0);
   if(total<0) return toast('Chi nhiều hơn thu, hãy chọn thêm phòng hoặc bỏ bớt khoản chi','err');
@@ -2644,7 +2645,7 @@ manageRows=function(d,chk){
   const month=reportSent();
   const row=x=>{ const r=rmById(x.key), got=month.filter(l=>r&&(l.roomId?l.roomId===r.id:l.name===roomLabel(r)));
     const paid=sum(got,l=>l.amount), covered=x.status==='Đã đóng'&&r;
-    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP()))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td></tr>
+    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&sentText(r,curP())?` <b style="color:var(--green)">${sentText(r,curP())}</b>`:''}${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP()))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td></tr>
     ${r?`<tr><td colspan="2">${noteArea(r)}</td></tr>`:''}`; };
   const head=t=>`<tr><td colspan="2" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
   return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="2">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
@@ -2742,6 +2743,33 @@ dueText=id=>{ const r=rmById(id), p=r&&payState(r,curP()); return p?`<br><small>
 
 /* ---------- nhật ký: xoá ---------- */
 function deleteLog(i){ if(SESSION.role!=='chu_tro') return; if(i==='all'){ if(!confirm('Xoá toàn bộ nhật ký thao tác? Không lấy lại được.')) return; state.audit=[]; } else state.audit.splice(Number(i),1); save(); render(); }
+</script>
+<script>/* ---------- đã chuyển đợt mấy, ngày nào ---------- */
+const inRoom=(l,r)=>l.roomId?l.roomId===r.id:l.name===roomLabel(r);
+const roomBatches=(r,per)=>monthList(per).filter(t=>snapshot({...t}).lines.some(l=>inRoom(l,r)));
+const sentText=(r,per)=>roomBatches(r,per).map(t=>`Đã chuyển Đợt ${batchNo(t)} · ${fmtDate(t.date)}`).join(', ');
+/* phòng đã đóng nhưng không có phiếu thu trong app: vẫn đánh dấu chuyển được, tính theo giá phòng */
+const selPrev=ownerSelection;
+ownerSelection=function(){
+  const s=selPrev();
+  s.chosen.forEach(x=>{ const r=rmById(x.key); if(!r||x.ids.length||payState(r,s.per)?.text!=='Đã thanh toán'||roomBatches(r,s.per).length) return;
+    const amount=actCt(r.id)?.rent??r.rent;
+    s.rooms.push({...x,amt:amount,manual:true,line:{name:roomLabel(r),roomId:r.id,tenant:x.tenant,kind:'Tiền phòng (không có phiếu thu)',amount}}); s.ti+=amount; });
+  return s;
+};
+const repPrev=reportData;
+reportData=function(){
+  const d=repPrev(), per=curP(), one=(state.transfers||[]).some(t=>t.id===ui.batch&&!t.deleted);
+  const manual=one?[]:ownerSelection().rooms.filter(x=>x.manual);
+  d.clusters.forEach(c=>c.rooms.forEach(x=>{
+    const m=manual.find(y=>y.key===x.r.id); if(m){ x.amt=m.amt; x.shown=money(m.amt); d.inc+=m.amt; }
+    const sent=sentText(x.r,per), waiting=ownerData(per).rooms.find(y=>y.key===x.r.id)?.ids.length;
+    if(sent) x.status=sent+(waiting?' · còn khoản chờ thanh toán':'');
+    else if(x.r.status==='dang_thue') x.status='Chờ thanh toán';
+    else x.status=ROOM_STATUS[x.r.status].label;
+  }));
+  return d;
+};
 </script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
