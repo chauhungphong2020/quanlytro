@@ -185,6 +185,7 @@ textarea.rnote{width:100%;box-sizing:border-box;padding:4px 6px;font-size:13px;l
 .dot{display:inline-block;padding:0 6px;border-radius:6px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dot1{background:#dbeafe;color:#1d4ed8}.dot2{background:#ffedd5;color:#c2410c}.dot3{background:#f3e8ff;color:#7e22ce}.dot4{background:#dcfce7;color:#15803d}.dot5{background:#fce7f3;color:#be185d}
 .note-btn{padding:1px 8px!important;font-size:11px!important;margin-top:2px}
 .pdf-stage{position:absolute;left:-10000px;top:0;width:760px;padding:24px;background:#fff;color:#000;font-size:14px;line-height:1.35}.pdf-stage .pv-head{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}.pdf-stage .pv-table{width:100%;border-collapse:collapse;margin:8px 0}.pdf-stage .pv-table th,.pdf-stage .pv-table td{border:1px solid #999;padding:5px 7px}.pdf-stage .pv-total{font-weight:800;text-align:right}.pdf-stage h3,.pdf-stage h4,.pdf-stage p{margin:7px 0}
+.floors{font-size:12px;margin:6px 0;line-height:1.9}.floors .fl{display:inline-block;min-width:52px;font-weight:700}.floors .rm{margin:0 3px 2px 0;border:1px solid var(--line)}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -2627,7 +2628,7 @@ document.body.addEventListener('input',e=>{ const t=e.target; if(t.matches('.rno
 reportTables=function(edit){
   const d=reportData(), list=monthList(curP());
   const outs=d.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="white-space:nowrap">${o.mark}</td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>';
-  const head=(c,n)=>`<tr><th colspan="${n}" style="text-align:left">${esc(c.name)}</th></tr>`;
+  const head=(c,n)=>clusterHead(c.name,d.clusters.indexOf(c),n);
   const rooms=edit
     ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}<br><small>${x.due?'Ngày TT '+x.due:''}</small></td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr>${noteRow(x.r)}`).join('')).join('')
     : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
@@ -3347,6 +3348,62 @@ for(const [route,ph] of Object.entries(TEXT_FIND)){
 document.body.addEventListener('input',e=>{ if(e.target.matches('[data-tfind]')){ (ui.find=ui.find||{})[ui.route]=e.target.value; applyTextFind(); } });
 new MutationObserver(applyTextFind).observe(document.getElementById('view'),{childList:true});
 </script>
+<script>/* ---------- tầng và phòng ngay trong ô cụm (nhà cho thuê, chung cư) ---------- */
+const floorOf=r=>{ if(r.sub&&/tầng|lầu|trệt/i.test(r.sub)) return r.sub.trim(); const m=String(r.code).match(/(\d)\d\d$/); return m?'Tầng '+m[1]:(r.sub||'Chưa ghi tầng'); };
+const baseClusters=VIEWS['cum-nha-tro'];
+VIEWS['cum-nha-tro']=function(){
+  const box=document.createElement('template'); box.innerHTML=baseClusters();
+  box.content.querySelectorAll('.obj-card').forEach(card=>{
+    const c=clById(card.querySelector('[data-action="openClusterForm"]')?.dataset.id);
+    if(!c||!/thue|chung_cu|cho thuê|chung cư/i.test(c.type+' '+CLUSTER_TYPES[c.type].label)||/trọ/i.test(CLUSTER_TYPES[c.type].label)) return;
+    const floors={}; clusterRooms(c.id).forEach(r=>(floors[floorOf(r)]=floors[floorOf(r)]||[]).push(r));
+    const names=Object.keys(floors).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+    card.lastElementChild.insertAdjacentHTML('beforebegin',`<div class="floors"><b>${names.length} tầng</b>${names.map(n=>`<div><span class="fl">${esc(n)}</span>${floors[n].map(r=>`<span class="tag ${r.status==='dang_thue'?'da_thanh_toan':r.status==='trong'?'':'mot_phan'} rm">${esc(r.code)}</span>`).join('')}</div>`).join('')}<small>Xanh: đang thuê</small></div>`);
+  });
+  return box.innerHTML;
+};
+/* ---------- chi hoa hồng kèm số phòng ---------- */
+function tagCommission(){
+  state.paymentsOut.forEach(p=>{ if(p.category!=='hoa_hong'||p.tagged) return; const r=rmById(p.roomId||tnById(p.tenantId)?.roomId); if(!r) return;
+    p.roomId=r.id; p.clusterId=p.clusterId||r.clusterId; p.note=`${p.note||'Hoa hồng giới thiệu'} · Phòng ${r.code}`; p.tagged=true; });
+}
+const rawSave=save; save=function(){ tagCommission(); rawSave(); };
+/* ---------- sửa phiếu thu / chi ---------- */
+const roomOpts=sel=>'<option value="">— Không gắn phòng —</option>'+state.clusters.flatMap(c=>clusterRooms(c.id)).map(r=>`<option value="${r.id}" ${sel===r.id?'selected':''}>${esc(roomLabel(r))}</option>`).join('');
+function openEditPay(kind,id){
+  const p=state[kind==='thu'?'paymentsIn':'paymentsOut'].find(x=>x.id===id); if(!p) return;
+  openModal(`<h3>Sửa khoản ${kind}</h3><form data-form="editPay" class="form-grid"><input type="hidden" name="id" value="${p.id}"><input type="hidden" name="kind" value="${kind}">
+  <label class="f">Ngày<input type="date" name="date" required value="${p.date}"></label>
+  <label class="f">Danh mục<select name="category">${(kind==='thu'?THU_CATS:CHI_CATS).map(c=>`<option value="${c.v}" ${p.category===c.v?'selected':''}>${c.n}</option>`).join('')}</select></label>
+  <label class="f">Phòng<select name="roomId">${roomOpts(p.roomId)}</select></label>
+  <label class="f">${kind==='thu'?'Người nộp':'Người nhận'}<input name="who" value="${esc((kind==='thu'?p.payer:p.payee)||'')}"></label>
+  <label class="f">Số tiền (₫)<input type="number" name="amount" required value="${p.amount}"></label>
+  <label class="f full">Ghi chú<textarea name="note" rows="2">${esc(p.note||'')}</textarea></label>
+  <div class="modal-foot"><button type="button" class="btn gray" data-action="closeModal">Huỷ</button><button class="btn">Lưu</button></div></form>`);
+}
+function saveEditPay(f){
+  const d=formData(f), p=state[d.kind==='thu'?'paymentsIn':'paymentsOut'].find(x=>x.id===d.id), amount=Number(d.amount)||0;
+  const inv=d.kind==='thu'&&p.invoiceId&&state.invoices.find(i=>i.id===p.invoiceId); if(inv) inv.paid=Math.max(0,(inv.paid||0)+amount-p.amount);
+  const r=d.roomId&&rmById(d.roomId);
+  Object.assign(p,{date:d.date,category:d.category,roomId:d.roomId||null,clusterId:r?r.clusterId:p.clusterId,amount,note:d.note,[d.kind==='thu'?'payer':'payee']:d.who,tagged:true});
+  audit('Sửa',d.kind==='thu'?'Sổ thu':'Sổ chi',p.id,money(amount)); save(); closeModal(); render(); toast('Đã sửa','ok');
+}
+for(const [k,del] of [['thu','deletePaymentIn'],['chi','deletePaymentOut']]){
+  const base=VIEWS[k];
+  VIEWS[k]=function(){ if(k==='chi') tagCommission(); const box=document.createElement('template'); box.innerHTML=base();
+    box.content.querySelectorAll(`[data-action="${del}"]`).forEach(b=>b.insertAdjacentHTML('beforebegin',`<button class="btn ghost sm" data-action="editPay" data-kind="${k}" data-id="${b.dataset.id}">✏️ Sửa</button> `));
+    return box.innerHTML; };
+}
+const basePayOutForm=openPayOutForm;
+openPayOutForm=function(){ basePayOutForm(); const f=document.querySelector('form[data-form="savePayOut"]');
+  f.elements.amount.closest('label').insertAdjacentHTML('beforebegin',`<label class="f">Phòng<select name="roomId">${roomOpts('')}</select></label>`); };
+const basePayOut=savePayOut;
+savePayOut=function(f){ const d=formData(f), n=state.paymentsOut.length; basePayOut(f); const p=state.paymentsOut[n], r=d.roomId&&rmById(d.roomId);
+  if(p&&r){ p.roomId=r.id; p.clusterId=r.clusterId; save(); render(); } };
+/* ---------- màu tên cụm trong báo cáo ---------- */
+const CL_COLORS=['#1d4ed8','#15803d','#c2410c','#7e22ce','#be185d','#0f766e'];
+const clusterHead=(name,i,n)=>`<tr><th colspan="${n}" style="text-align:left;background:${CL_COLORS[i%6]};color:#fff;font-size:13px;padding:5px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">🏢 ${esc(name).toUpperCase()}</th></tr>`;
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
@@ -3392,6 +3449,7 @@ function runAction(ds, el){
     case 'clearTrash': return clearTrash(ds.kind);
     case 'sendFile': return sendFile(ds.kind);
     case 'saveFile': return saveFile(ds.kind);
+    case 'editPay': return openEditPay(ds.kind,ds.id);
     case 'openPayInvoice': return openPayInvoice(ds.id);
     case 'undoInvoicePayments': return undoInvoicePayments(ds.id);
     case 'deleteInvoice': return deleteInvoice(ds.id);
@@ -3429,6 +3487,7 @@ function runForm(name, f){
     case 'addDeposit': return saveAddDeposit(f);
     case 'transfer': return saveTransfer(f);
     case 'editBatch': return saveEditBatch(f);
+    case 'editPay': return saveEditPay(f);
     case 'payInvoice': return payInvoice(f);
     case 'savePayIn': return savePayIn(f);
     case 'savePayOut': return savePayOut(f);
