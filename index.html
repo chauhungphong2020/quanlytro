@@ -2630,8 +2630,8 @@ reportTables=function(edit){
   const outs=d.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="white-space:nowrap">${o.mark}</td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>';
   const head=(c,n)=>clusterHead(c.name,d.clusters.indexOf(c),n);
   const rooms=edit
-    ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}<br><small>${x.due?'Ngày TT '+x.due:''}</small></td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr>${noteRow(x.r)}`).join('')).join('')
-    : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
+    ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td>${roomTag(x.r)} ${esc(x.tenant)}<br><small>${x.due?'Ngày TT '+x.due:''}</small></td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr>${noteRow(x.r)}`).join('')).join('')
+    : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td>${roomTag(x.r)}</td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
   const sent=list.length?`<h4>Đã chuyển trong ${periodLabel(curP())}</h4>${list.map(t=>`<div style="border-bottom:1px solid var(--line);padding:4px 0">Đợt ${batchNo(t)} · ${fmtDate(t.date)}<br>${totalsText(t)} · Đã chuyển <b>${money(t.total)}</b>${t.note?' · '+esc(t.note):''}${edit?`<div>${batchButtons(t)}</div>`:''}</div>`).join('')}<p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b></p>`:'';
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b></p>${sent}
   <h4>Chi tiết chi</h4><table class="tbl pv-table compact"><tbody>${outs}</tbody></table><h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>`;
@@ -2649,9 +2649,9 @@ manageRows=function(d,chk){
   const month=reportSent();
   const row=x=>{ const r=rmById(x.key), got=month.filter(l=>r&&(l.roomId?l.roomId===r.id:l.name===roomLabel(r)));
     const paid=sum(got,l=>l.amount), covered=x.status==='Đã đóng'&&r;
-    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&sentText(r,curP())?` <b style="color:var(--green)">${sentText(r,curP())}</b>`:''}${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP()))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small>${r?noteBtn(r):''}</td></tr>
+    return `<tr><td>${chk(x.key)}</td><td>${roomTag(r,x.name)} ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&sentText(r,curP())?` <b style="color:var(--green)">${sentText(r,curP())}</b>`:''}${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP()))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small>${r?noteBtn(r):''}</td></tr>
     ${r?noteRow(r):''}`; };
-  const head=t=>`<tr><td colspan="2" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
+  const head=t=>{ const c=state.clusters.find(c=>c.name===t); return isUnit(c)&&clusterRooms(c.id).length?'':`<tr><td colspan="2" style="background:var(--bg)"><b style="color:${CL_INK}">🏢 ${esc(t)}</b></td></tr>`; };
   return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="2">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
 };
 const reportSent=()=>monthList(curP()).flatMap(t=>snapshot({...t}).lines);
@@ -3402,7 +3402,18 @@ savePayOut=function(f){ const d=formData(f), n=state.paymentsOut.length; basePay
   if(p&&r){ p.roomId=r.id; p.clusterId=r.clusterId; save(); render(); } };
 /* ---------- màu tên cụm trong báo cáo ---------- */
 const CL_COLORS=['#1d4ed8','#15803d','#c2410c','#7e22ce','#be185d','#0f766e'];
-const clusterHead=(name,i,n)=>`<tr><th colspan="${n}" style="text-align:left;background:${CL_COLORS[i%6]};color:#fff;font-size:13px;padding:5px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">🏢 ${esc(name).toUpperCase()}</th></tr>`;
+let clusterHead=(name,i,n)=>`<tr><th colspan="${n}" style="text-align:left;background:${CL_COLORS[i%6]};color:#fff;font-size:13px;padding:5px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">🏢 ${esc(name).toUpperCase()}</th></tr>`;
+</script>
+<script>/* ---------- tên cụm một màu; nhà cho thuê / chung cư gộp cụm + dãy + phòng ---------- */
+const CL_INK='#1d4ed8';
+const isUnit=c=>!!c && !/trọ/i.test(CLUSTER_TYPES[c.type].label) && /cho thuê|chung cư/i.test(CLUSTER_TYPES[c.type].label);
+function roomTag(r,fallback){
+  if(!r) return `<b>${esc(fallback||'')}</b>`;
+  const c=clById(r.clusterId), num=`<b>${esc(r.code)}</b>`;
+  return isUnit(c)?`<b style="color:${CL_INK}">${esc(c.name)}</b> · ${num}${r.sub?' · '+esc(r.sub):''}`:num;
+}
+clusterHead=(name,i,n)=>{ const c=state.clusters.find(x=>x.name===name);
+  return isUnit(c)&&clusterRooms(c.id).length?'':`<tr><th colspan="${n}" style="text-align:left;color:${CL_INK};font-weight:800;font-size:13px">🏢 ${esc(name).toUpperCase()}</th></tr>`; };
 </script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
