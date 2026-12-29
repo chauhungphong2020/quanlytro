@@ -2839,6 +2839,34 @@ const typedReport=VIEWS['bao-cao'];
 VIEWS['bao-cao']=function(){ return typedReport().replace('<label class="f">Nội dung báo cáo',`<label class="f">Loại báo cáo<select data-rtype><option value="">Gửi chủ (thu chi theo đợt)</option><option value="1" ${ui.full?'selected':''}>Báo cáo chi tiết (đầy đủ)</option></select></label><label class="f">Nội dung báo cáo`); };
 document.body.addEventListener('change',e=>{ if(e.target.matches('[data-rtype]')){ ui.full=e.target.value; render(); } });
 </script>
+<script>/* ---------- tìm theo số phòng, tên cụm (không cần gõ dấu) ---------- */
+const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const roomKey=r=>r?[r.code,r.sub,clById(r.clusterId)?.name]:[];
+const FIND={
+  'khach':['viewTenant','tbody tr','Tên / SĐT / số phòng / cụm…',id=>{const t=tnById(id);return [t.name,t.phone,t.cccd,...roomKey(t.roomId&&rmById(t.roomId))];}],
+  'phong':['openRoomForm','.obj-card','Số phòng / tên cụm…',id=>roomKey(rmById(id))],
+  'cum-nha-tro':['openClusterForm','.obj-card','Số phòng / tên cụm…',id=>[clById(id).name,clById(id).address,...clusterRooms(id).map(r=>r.code)]]
+};
+function applyFind(){
+  const cfg=FIND[ui.route], box=document.querySelector('#view [data-find]'); if(!cfg||!box) return;
+  const words=plain(box.value).split(/\s+/).filter(Boolean); let shown=0;
+  document.querySelectorAll('#view '+cfg[1]).forEach(el=>{ const id=el.querySelector(`[data-action="${cfg[0]}"]`)?.dataset.id; if(!id) return;
+    const hay=plain(cfg[3](id).filter(Boolean).join(' ')), ok=words.every(w=>hay.includes(w)); el.style.display=ok?'':'none'; if(ok) shown++; });
+  const none=document.querySelector('#view [data-nofind]'); if(none) none.style.display=words.length&&!shown?'':'none';
+}
+for(const [route,cfg] of Object.entries(FIND)){
+  const base=VIEWS[route];
+  VIEWS[route]=function(){
+    ui.q=''; ui.find=ui.find||{};
+    const h=base().replace(/<input[^>]*data-searchbox[^>]*>/,'');
+    const box=`<input type="search" data-find placeholder="${cfg[2]}" value="${esc(ui.find[route]||'')}" style="width:100%;margin-bottom:10px"><p data-nofind style="display:none">Không tìm thấy.</p>`;
+    const end=h.indexOf('\n',h.indexOf('</div>',h.indexOf('<div class="spacer"></div>')+26));
+    return h.slice(0,end)+box+h.slice(end);
+  };
+}
+document.body.addEventListener('input',e=>{ if(e.target.matches('[data-find]')){ (ui.find=ui.find||{})[ui.route]=e.target.value; applyFind(); } });
+new MutationObserver(applyFind).observe(document.getElementById('view'),{childList:true});
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
