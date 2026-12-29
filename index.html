@@ -2624,14 +2624,14 @@ const noteArea=r=>`<textarea data-rnote="${r.id}" class="rnote" rows="${Math.max
 document.body.addEventListener('input',e=>{ const t=e.target; if(t.matches('.rnote')){ t.style.height='auto'; t.style.height=t.scrollHeight+2+'px'; } });
 reportTables=function(edit){
   const d=reportData(), list=monthList(curP());
-  const outs=d.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)} <small>${o.mark}</small></td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>';
+  const outs=d.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="white-space:nowrap">${o.mark}</td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>';
   const head=(c,n)=>`<tr><th colspan="${n}" style="text-align:left">${esc(c.name)}</th></tr>`;
   const rooms=edit
     ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Ngày TT ${x.due}</small>`:''}</td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr><tr><td colspan="2">${noteArea(x.r)}</td></tr>`).join('')).join('')
     : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
   const sent=list.length?`<h4>Đã chuyển trong ${periodLabel(curP())}</h4>${list.map(t=>`<div style="border-bottom:1px solid var(--line);padding:4px 0">Đợt ${batchNo(t)} · ${fmtDate(t.date)}<br>${totalsText(t)} · Đã chuyển <b>${money(t.total)}</b>${t.note?' · '+esc(t.note):''}${edit?`<div>${batchButtons(t)}</div>`:''}</div>`).join('')}<p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b></p>`:'';
-  return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b></p>
-  <h4>Chi tiết chi</h4><table class="tbl pv-table compact"><tbody>${outs}</tbody></table><h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>${sent}`;
+  return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b></p>${sent}
+  <h4>Chi tiết chi</h4><table class="tbl pv-table compact"><tbody>${outs}</tbody></table><h4>Phòng</h4><table class="tbl pv-table compact"><tbody>${rooms}</tbody></table>`;
 };
 shareReport=function(){
   const d=reportData();
@@ -2785,6 +2785,33 @@ function paintBatches(root){
 }
 ['view','printRoot','modalRoot'].forEach(id=>{ const el=document.getElementById(id); if(el) new MutationObserver(()=>paintBatches(el)).observe(el,{childList:true,subtree:true}); });
 </script>
+<script>/* ---------- lịch sử xoá thu / chi ---------- */
+for(const [name,list,kind] of [['deletePaymentIn','paymentsIn','thu'],['deletePaymentOut','paymentsOut','chi']]){
+  const base=window[name];
+  window[name]=id=>{ const item=state[list].find(x=>x.id===id); base(id);
+    if(item&&!state[list].some(x=>x.id===id)){ (state.trash=state.trash||[]).unshift({kind,item,at:nowTs(),by:SESSION.name}); save(); render(); } };
+}
+const nowTs=()=>`${fmtDate(today())} ${new Date().toTimeString().slice(0,5)}`;
+function trashCard(kind){
+  const l=(state.trash||[]).filter(t=>t.kind===kind); ui.trashSel=ui.trashSel||{};
+  return `<div class="card"><details ${ui.trashOpen?'open':''}><summary data-action="toggleTrash"><b>🗑 Lịch sử xoá (${l.length})</b></summary>
+  ${l.length?`<p><button class="btn green sm" data-action="restoreTrash" data-kind="${kind}">↩ Khôi phục mục đã chọn</button> <button class="btn red sm" data-action="clearTrash" data-kind="${kind}">Xoá hết lịch sử</button></p>
+  <table class="tbl mini"><tbody>${l.map(t=>`<tr><td><input type="checkbox" data-trash="${t.item.id}" ${ui.trashSel[t.item.id]?'checked':''}></td><td>${fmtDate(t.item.date)} ${esc((kind==='thu'?THU_CATS:CHI_CATS).find(c=>c.v===t.item.category)?.n||'')} ${esc(t.item.payer||t.item.note||t.item.payee||'')}<br><small>Xoá ${esc(t.at)} · ${esc(t.by||'')}</small></td><td style="text-align:right">${money(t.item.amount)}</td></tr>`).join('')}</tbody></table>`:'<p>Chưa xoá khoản nào.</p>'}</details></div>`;
+}
+function restoreTrash(kind){
+  const pick=(state.trash||[]).filter(t=>t.kind===kind&&ui.trashSel?.[t.item.id]); if(!pick.length) return toast('Hãy tích chọn mục cần khôi phục','err');
+  const list=kind==='thu'?'paymentsIn':'paymentsOut';
+  pick.forEach(t=>{ state[list].push(t.item); const inv=t.item.invoiceId&&state.invoices.find(i=>i.id===t.item.invoiceId); if(inv) inv.paid=(inv.paid||0)+t.item.amount; });
+  state.trash=state.trash.filter(t=>!pick.includes(t)); ui.trashSel={}; audit('Khôi phục',kind==='thu'?'Sổ thu':'Sổ chi','',`${pick.length} mục`); save(); render(); toast('Đã khôi phục','ok');
+}
+function clearTrash(kind){ if(!confirm('Xoá hết lịch sử? Sau đó không khôi phục được nữa.')) return; state.trash=(state.trash||[]).filter(t=>t.kind!==kind); ui.trashSel={}; save(); render(); }
+for(const k of ['thu','chi']){ const base=VIEWS[k]; VIEWS[k]=function(){ return base()+trashCard(k); }; }
+document.body.addEventListener('change',e=>{ if(e.target.matches('[data-trash]')) (ui.trashSel=ui.trashSel||{})[e.target.dataset.trash]=e.target.checked; });
+document.body.addEventListener('toggle',e=>{ if(e.target.querySelector?.('[data-action=toggleTrash]')) ui.trashOpen=e.target.open; },true);
+/* ---------- báo cáo: phòng chưa chọn không hiện tiền ---------- */
+const rep16=reportData;
+reportData=function(){ const d=rep16(); d.clusters.forEach(c=>c.rooms.forEach(x=>x.shown=x.amt?money(x.amt):'')); return d; };
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
@@ -2825,6 +2852,9 @@ function runAction(ds, el){
     case 'deleteBatch': return deleteBatch(ds.id);
     case 'deleteLog': return deleteLog(ds.id);
     case 'shareNotice': return shareNotice(ds.id);
+    case 'toggleTrash': return;
+    case 'restoreTrash': return restoreTrash(ds.kind);
+    case 'clearTrash': return clearTrash(ds.kind);
     case 'openPayInvoice': return openPayInvoice(ds.id);
     case 'undoInvoicePayments': return undoInvoicePayments(ds.id);
     case 'deleteInvoice': return deleteInvoice(ds.id);
