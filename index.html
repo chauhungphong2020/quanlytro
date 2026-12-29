@@ -2812,6 +2812,33 @@ document.body.addEventListener('toggle',e=>{ if(e.target.querySelector?.('[data-
 const rep16=reportData;
 reportData=function(){ const d=rep16(); d.clusters.forEach(c=>c.rooms.forEach(x=>x.shown=x.amt?money(x.amt):'')); return d; };
 </script>
+<script>/* ---------- hai loại báo cáo: theo đợt (gửi chủ) và chi tiết ---------- */
+function ownerBatches(){
+  const d=reportData(), one=(state.transfers||[]).find(t=>t.id===ui.batch&&!t.deleted);
+  const list=(one?[one]:monthList(curP())).map(t=>({t,name:`Đợt ${batchNo(t)}`,date:fmtDate(t.date),...batchTotals(t),sent:t.total,outs:snapshot({...t}).outs}));
+  if(!one){ const s=ownerSelection(); if(s.rooms.length) list.push({name:'Đợt này (chưa chuyển)',date:fmtDate(today()),inc:s.ti,exp:s.to,sent:null,outs:s.outs.map(p=>({date:p.date,label:outLabel(p),amount:p.amount}))}); }
+  return {d,list};
+}
+const fullTables=reportTables;
+reportTables=function(edit){
+  if(ui.full) return fullTables(edit);
+  const {d,list}=ownerBatches(), rooms=fullTables(edit).split('<h4>Phòng</h4>')[1];
+  const sums=list.map(b=>`<div style="border-bottom:1px solid var(--line);padding:4px 0"><b>${b.name}</b> · ${b.date}<br>Thu ${money(b.inc)} · Chi ${money(b.exp)}${b.sent===null?' · Cần chuyển <b>'+money(b.inc-b.exp)+'</b>':' · Đã chuyển <b>'+money(b.sent)+'</b>'}${edit&&b.t?`<div>${batchButtons(b.t)}</div>`:''}</div>`).join('')||'<p>Chưa có đợt chuyển nào.</p>';
+  const outs=list.flatMap(b=>b.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="white-space:nowrap">${b.name}</td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`)).join('')||'<tr><td>Không có khoản chi.</td></tr>';
+  return `<h3>${esc(d.title)}</h3><h4>Thu chi theo đợt</h4>${sums}<h4>Chi tiết chi theo đợt</h4><table class="tbl pv-table compact"><tbody>${outs}</tbody></table><h4>Phòng</h4>${rooms}`;
+};
+const fullShare=shareReport;
+shareReport=function(){
+  if(ui.full) return fullShare();
+  const {d,list}=ownerBatches();
+  if(!list.length) return toast('Chưa có đợt nào. Hãy tích chọn phòng ở trang Quản Lý','err');
+  shareText([d.title,...list.flatMap(b=>['',`${b.name.toUpperCase()} · ${b.date}`,`Thu ${money(b.inc)} · Chi ${money(b.exp)} · ${b.sent===null?'Cần chuyển '+money(b.inc-b.exp):'Đã chuyển '+money(b.sent)}`,...b.outs.map(o=>`  - ${o.label}: ${money(o.amount)}`)]),
+    ...d.clusters.flatMap(c=>['',c.name.toUpperCase(),...c.rooms.map(x=>`- ${x.r.code} (${x.tenant}): ${x.status}${x.shown?' '+x.shown:''}${x.due?' · ngày thanh toán '+x.due:''}${x.r.ownerNote?' · '+x.r.ownerNote:''}`)])].join('\n'));
+};
+const typedReport=VIEWS['bao-cao'];
+VIEWS['bao-cao']=function(){ return typedReport().replace('<label class="f">Nội dung báo cáo',`<label class="f">Loại báo cáo<select data-rtype><option value="">Gửi chủ (thu chi theo đợt)</option><option value="1" ${ui.full?'selected':''}>Báo cáo chi tiết (đầy đủ)</option></select></label><label class="f">Nội dung báo cáo`); };
+document.body.addEventListener('change',e=>{ if(e.target.matches('[data-rtype]')){ ui.full=e.target.value; render(); } });
+</script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
   switch(ds.action){
