@@ -183,6 +183,7 @@ input[type=checkbox]{width:auto;-webkit-appearance:checkbox;appearance:auto;tran
 .mini td{padding:3px 4px!important;font-size:12px;line-height:1.25;vertical-align:middle}.mini input[type=checkbox]{width:16px!important;height:16px!important;transform:none;margin:0}.mini .pick{padding:0;border:0;margin:0}
 textarea.rnote{width:100%;box-sizing:border-box;padding:4px 6px;font-size:13px;line-height:1.35;resize:vertical;overflow:hidden}.manage td:last-child{width:auto}.manage td[colspan]{width:100%}
 .dot{display:inline-block;padding:0 6px;border-radius:6px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}.dot1{background:#dbeafe;color:#1d4ed8}.dot2{background:#ffedd5;color:#c2410c}.dot3{background:#f3e8ff;color:#7e22ce}.dot4{background:#dcfce7;color:#15803d}.dot5{background:#fce7f3;color:#be185d}
+.note-btn{padding:1px 8px!important;font-size:11px!important;margin-top:2px}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -2241,7 +2242,7 @@ VIEWS['chuyen-tien']=function(){
   const chk=k=>`<label class="pick"><input type="checkbox" data-pick="${k}" ${picks()[k]||(d.outs.some(p=>p.id===k)&&picks()[k]!==false)?'checked':''} style="width:20px;height:20px"></label>`;
   return `<div class="page-head"><h2>📝 Quản Lý</h2><div class="spacer"></div><input type="month" data-per value="${per}" style="width:170px"></div>
   ${orphanBtn()}
-  <div class="card"><label class="f">Ghi chú chung (${periodLabel(per)})<textarea data-memo rows="3">${esc(state.ownerNotes?.[per]||'')}</textarea></label></div>
+  <div class="card"><details ${state.ownerNotes?.[per]?'open':''}><summary><b>📝 Ghi chú chung (${periodLabel(per)})</b></summary><textarea data-memo rows="3" style="width:100%;box-sizing:border-box;margin-top:6px">${esc(state.ownerNotes?.[per]||'')}</textarea></details></div>
   <div class="card"><h3>Phòng</h3><button class="btn gray sm" data-action="pickAll">Chọn tất cả</button> <button class="btn gray sm" data-action="pickNone">Bỏ chọn</button>
   <div class="table-scroll"><table class="tbl manage"><tbody>${manageRows(d,chk)}</tbody></table></div></div>
   <div class="card"><h3>Khoản chi trừ vào tiền chuyển</h3><div class="table-scroll"><table class="tbl"><tbody>${d.outs.map(p=>`<tr><td>${chk(p.id)}</td><td>${fmtDate(p.date)}</td><td>${esc(payLabel(p))}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi chờ trừ.</td></tr>'}</tbody></table></div></div>
@@ -2627,7 +2628,7 @@ reportTables=function(edit){
   const outs=d.outs.map(o=>`<tr><td>${fmtDate(o.date)} ${esc(o.label)}</td><td style="white-space:nowrap">${o.mark}</td><td style="text-align:right;white-space:nowrap">${money(o.amount)}</td></tr>`).join('')||'<tr><td>Không có khoản chi.</td></tr>';
   const head=(c,n)=>`<tr><th colspan="${n}" style="text-align:left">${esc(c.name)}</th></tr>`;
   const rooms=edit
-    ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}${x.due?`<br><small>Ngày TT ${x.due}</small>`:''}</td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr><tr><td colspan="2">${noteArea(x.r)}</td></tr>`).join('')).join('')
+    ? d.clusters.map(c=>head(c,2)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b> ${esc(x.tenant)}<br><small>${x.due?'Ngày TT '+x.due:''}</small>${noteBtn(x.r)}</td><td style="text-align:right">${x.status}${x.shown?`<br><b>${x.shown}</b>`:''}</td></tr>${noteRow(x.r)}`).join('')).join('')
     : '<tr><th>Phòng</th><th>Khách / tình trạng</th><th>Ngày TT</th><th>Chuyển</th><th>Số tiền</th><th>Ghi chú</th></tr>'+d.clusters.map(c=>head(c,6)+c.rooms.map(x=>`<tr><td><b>${esc(x.r.code)}</b></td><td>${esc(x.tenant)}</td><td>${x.due}</td><td>${x.status}</td><td style="text-align:right">${x.shown}</td><td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td></tr>`).join('')).join('');
   const sent=list.length?`<h4>Đã chuyển trong ${periodLabel(curP())}</h4>${list.map(t=>`<div style="border-bottom:1px solid var(--line);padding:4px 0">Đợt ${batchNo(t)} · ${fmtDate(t.date)}<br>${totalsText(t)} · Đã chuyển <b>${money(t.total)}</b>${t.note?' · '+esc(t.note):''}${edit?`<div>${batchButtons(t)}</div>`:''}</div>`).join('')}<p>Tổng đã chuyển: <b>${money(sum(list,t=>t.total))}</b></p>`:'';
   return `<h3>${esc(d.title)}</h3><p>Tổng thu: <b>${money(d.inc)}</b> · Tổng chi: <b>${money(d.exp)}</b> · Còn lại: <b>${money(d.inc-d.exp)}</b></p>${sent}
@@ -2646,8 +2647,8 @@ manageRows=function(d,chk){
   const month=reportSent();
   const row=x=>{ const r=rmById(x.key), got=month.filter(l=>r&&(l.roomId?l.roomId===r.id:l.name===roomLabel(r)));
     const paid=sum(got,l=>l.amount), covered=x.status==='Đã đóng'&&r;
-    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&sentText(r,curP())?` <b style="color:var(--green)">${sentText(r,curP())}</b>`:''}${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP()))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small></td></tr>
-    ${r?`<tr><td colspan="2">${noteArea(r)}</td></tr>`:''}`; };
+    return `<tr><td>${chk(x.key)}</td><td><b>${esc(r?r.code:x.name)}</b> ${esc(x.tenant)}<br><small><span class="tag ${x.cls}">${x.status}</span>${r&&sentText(r,curP())?` <b style="color:var(--green)">${sentText(r,curP())}</b>`:''}${r&&r.status==='dang_thue'?` Ngày TT ${fmtDate(payDate(r,curP()))}`:''}${x.ids.length?` · chờ chuyển <b>${money(x.amt)}</b>`:''}${paid?` · đã chuyển <b>${money(paid)}</b>`:''}${covered&&!paid?` · ${money(actCt(r.id)?.rent??r.rent)} (giá phòng)`:''}${x.owe?` · nợ ${money(x.owe)}`:''}</small>${r?noteBtn(r):''}</td></tr>
+    ${r?noteRow(r):''}`; };
   const head=t=>`<tr><td colspan="2" style="background:var(--bg)"><b>🏢 ${esc(t)}</b></td></tr>`;
   return state.clusters.map(c=>head(c.name)+(clusterRooms(c.id).map(r=>row(d.rooms.find(x=>x.key===r.id))).join('')||'<tr><td colspan="2">Chưa có phòng.</td></tr>')).join('')+d.rooms.filter(x=>!rmById(x.key)).map(row).join('');
 };
@@ -2866,6 +2867,21 @@ for(const [route,cfg] of Object.entries(FIND)){
 }
 document.body.addEventListener('input',e=>{ if(e.target.matches('[data-find]')){ (ui.find=ui.find||{})[ui.route]=e.target.value; applyFind(); } });
 new MutationObserver(applyFind).observe(document.getElementById('view'),{childList:true});
+</script>
+<script>/* ---------- ghi chú phòng: nút bấm, chỉ hiện khung khi có nội dung ---------- */
+const noteBtn=r=>r.ownerNote?'':` <button type="button" class="btn gray note-btn" data-note-open="${r.id}">📝 Ghi chú</button>`;
+const noteRow=r=>`<tr data-note-row="${r.id}" ${r.ownerNote?'':'style="display:none"'}><td colspan="2">${noteArea(r)}</td></tr>`;
+document.body.addEventListener('click',e=>{
+  const b=e.target.closest('[data-note-open]'); if(!b) return;
+  const tr=b.closest('table').querySelector(`[data-note-row="${b.dataset.noteOpen}"]`);
+  tr.style.display=''; b.style.display='none'; tr.querySelector('textarea').focus();
+});
+document.body.addEventListener('focusout',e=>{
+  const t=e.target; if(!t.matches('.rnote')||t.value.trim()) return;
+  const tr=t.closest('[data-note-row]'); if(!tr) return;
+  tr.style.display='none'; const b=tr.closest('table').querySelector(`[data-note-open="${tr.dataset.noteRow}"]`);
+  if(b) b.style.display=''; else tr.previousElementSibling.querySelector('small')?.insertAdjacentHTML('afterend',` <button type="button" class="btn gray note-btn" data-note-open="${tr.dataset.noteRow}">📝 Ghi chú</button>`);
+});
 </script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
