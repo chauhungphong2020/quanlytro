@@ -187,6 +187,7 @@ textarea.rnote{width:100%;box-sizing:border-box;padding:4px 6px;font-size:13px;l
 .pdf-stage{position:absolute;left:-10000px;top:0;width:760px;padding:24px;background:#fff;color:#000;font-size:14px;line-height:1.35}.pdf-stage .pv-head{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}.pdf-stage .pv-table{width:100%;border-collapse:collapse;margin:8px 0}.pdf-stage .pv-table th,.pdf-stage .pv-table td{border:1px solid #999;padding:5px 7px}.pdf-stage .pv-total{font-weight:800;text-align:right}.pdf-stage h3,.pdf-stage h4,.pdf-stage p{margin:7px 0}
 .floors{font-size:12px;margin:6px 0;line-height:1.9}.floors .fl{display:inline-block;min-width:52px;font-weight:700}.floors .rm{margin:0 3px 2px 0;border:1px solid var(--line)}
 @media(max-width:600px){#view .compact td,#view .compact th{padding:3px 3px!important;font-size:11px}}
+.st{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;font-weight:700;margin-top:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.st-ok{background:#dcfce7;color:#15803d}.st-wait{background:#ffedd5;color:#c2410c}.st-bad{background:#fee2e2;color:#b91c1c}.st-empty{background:#e5e7eb;color:#4b5563}.st-fix{background:#fef9c3;color:#854d0e}.st-hold{background:#f3e8ff;color:#7e22ce}
 </style>
 <link rel="icon" type="image/png" href="https://sf16-sg.tiktokcdn.com/obj/eden-sg/ulogpquha/favicon.png" data-html-page-server-default-icon="true">
 </head>
@@ -3435,17 +3436,23 @@ reportTables=function(edit){
   const d=reportData(), box=document.createElement('template'); box.innerHTML=prevTables23(edit);
   const table=[...box.content.querySelectorAll('table')].pop(); if(!table) return box.innerHTML;
   const rooms=d.clusters.flatMap(c=>c.rooms); let i=0;
-  const head='<th>Phòng / Khách</th><th>Ngày thanh toán</th><th>Số tiền</th><th>Hoa hồng khách mới</th>'+(edit?'':'<th>Ghi chú</th>');
+  const head='<th>Phòng / Khách</th><th>Ngày thanh toán</th><th>Số tiền</th>'+(edit?'':'<th>Ghi chú</th>');
   [...table.querySelectorAll('tr')].forEach(tr=>{
-    if(tr.hasAttribute('data-note-row')){ tr.cells[0].colSpan=4; return; }
-    if(tr.cells[0].tagName==='TH'){ if(tr.cells.length>1) tr.remove(); else tr.cells[0].colSpan=edit?4:5; return; }
+    if(tr.hasAttribute('data-note-row')){ tr.cells[0].colSpan=3; return; }
+    if(tr.cells[0].tagName==='TH'){ if(tr.cells.length>1) tr.remove(); else tr.cells[0].colSpan=edit?3:4; return; }
     if(tr.cells.length<2) return;
     const x=rooms[i++]; if(!x) return;
-    tr.innerHTML=`<td>${roomTag(x.r)} ${esc(x.tenant)}<br><small>${x.status}</small></td><td>${x.due}</td><td style="text-align:right">${x.shown}</td><td style="text-align:right">${newComm(x.r)}</td>${edit?'':`<td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td>`}`;
+    tr.innerHTML=`<td>${roomTag(x.r)} ${esc(x.tenant)}<br>${statusChip(x.status)}</td><td>${x.due}</td><td style="text-align:right">${x.shown}</td>${edit?'':`<td style="white-space:pre-wrap">${esc(x.r.ownerNote||'')}</td>`}`;
   });
   table.insertAdjacentHTML('afterbegin',`<thead><tr>${head}</tr></thead>`);
   return box.innerHTML;
 };
+</script>
+<script>/* ---------- màu tình trạng phòng ---------- */
+function statusChip(t){
+  const k=/^Đã chuyển/.test(t)?'ok':/Chờ thanh toán/.test(t)?'wait':/Chưa thanh toán/.test(t)?'bad':/Trống/.test(t)?'empty':/Bảo trì/.test(t)?'fix':'hold';
+  return `<span class="st st-${k}">${esc(t)}</span>`;
+}
 </script>
 <script>/* ================= KHỞI ĐỘNG (BOOT) ================= */
 function runAction(ds, el){
