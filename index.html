@@ -2298,7 +2298,7 @@ function dueReminders(){
     if(state.invoices.some(i=>i.roomId===r.id&&i.period===per&&!i.cancelled)) return;
     const ct=state.contracts.find(c=>c.roomId===r.id&&c.status==='con_hieu_luc'); if(ct&&ct.start.slice(0,7)>=per) return;
     const due=dueOf(r,per), days=Math.round((new Date(due)-new Date(today()))/864e5);
-    if(days<=7) list.push({r,per,due,days});
+    if(days<=2) list.push({r,per,due,days});
   }));
   return list.sort((a,b)=>a.due.localeCompare(b.due));
 }
